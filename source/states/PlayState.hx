@@ -16,7 +16,6 @@ import managers.EnemyManager;
 import openfl.Lib;
 import openfl.events.KeyboardEvent;
 import openfl.events.MouseEvent;
-import ui.GunOverlay;
 import ui.HUD;
 import ui.MiniMap;
 
@@ -26,18 +25,15 @@ class PlayState extends FlxState {
     var em:EnemyManager;
     var hud:HUD;
     var crosshair:FlxSprite;
-    var mini:MiniMap;
-    var gun:GunOverlay; // 🔫 old gun overlay (keeping for reference)
+	var mini:MiniMap;
     
     // 🎯 Light Blaster weapon system
     var weapon:WeaponLightBlaster;
     var bullets:Array<BulletLightBlaster> = [];
 
-    var health:Int = 100;
-    var shootCooldown:Float = 0;
+	var health:Int = 100;
     var timeLeft:Float = GameConfig.TIMER_START;
-    var gameOver:Bool = false;
-    var win:Bool = false;
+	var gameOver:Bool = false;
     var overlay:FlxText;
 
     var camBobTimer:Float = 0;
@@ -115,9 +111,6 @@ class PlayState extends FlxState {
         mini = new MiniMap(map, 140, 4);
         add(mini);
 
-        // 🔫 gun overlay (old system - commented out)
-        // gun = new GunOverlay();
-        // add(gun);
         
         // 🎯 Light Blaster weapon system
         weapon = new WeaponLightBlaster(
@@ -181,8 +174,7 @@ class PlayState extends FlxState {
         FlxG.camera.y = Math.sin(camBobTimer) * 3;
         FlxG.camera.x = Math.cos(camBobTimer * 0.5) * 2;
 
-        em.update(elapsed, pl.x, pl.y);
-        if (shootCooldown > 0) shootCooldown -= elapsed;
+		em.update(elapsed, pl.x, pl.y);
 
         if (!gameOver && em.living() == 0) {
             gameOver = true;
@@ -194,8 +186,7 @@ class PlayState extends FlxState {
 		updateEnemyBillboards(pl.x, pl.y, pl.a);
         
         hud.updateHUD(health, em.living(), timeLeft, weapon.getAmmoString());
-        mini.render(pl.x, pl.y, pl.a, em.list);
-        // gun.updateGun(elapsed); // Old gun system - commented out
+		mini.render(pl.x, pl.y, pl.a, em.list);
         
         // Clean up dead bullets
         var i = bullets.length;
@@ -209,8 +200,45 @@ class PlayState extends FlxState {
     function tryMove(dx:Float, dy:Float):Void {
         var nx = pl.x + dx;
         var ny = pl.y + dy;
-        if (!LevelData.isWall(Std.int(nx), Std.int(pl.y))) pl.x = nx;
-        if (!LevelData.isWall(Std.int(pl.x), Std.int(ny))) pl.y = ny;
+		// Check wall collision
+		var canMoveX = !LevelData.isWall(Std.int(nx), Std.int(pl.y));
+		var canMoveY = !LevelData.isWall(Std.int(pl.x), Std.int(ny));
+
+		// Check enemy collision
+		if (canMoveX)
+			canMoveX = !checkEnemyCollision(nx, pl.y);
+		if (canMoveY)
+			canMoveY = !checkEnemyCollision(pl.x, ny);
+
+		if (canMoveX)
+			pl.x = nx;
+		if (canMoveY)
+			pl.y = ny;
+	}
+
+	// Check if player would collide with any living enemy at given position
+	function checkEnemyCollision(px:Float, py:Float):Bool
+	{
+		var playerRadius = 0.3; // Player collision radius
+		var enemyRadius = 0.4; // Enemy collision radius
+
+		for (enemy in em.list)
+		{
+			if (!enemy.alive)
+				continue; // Skip dead enemies
+
+			var dx = px - enemy.worldX;
+			var dy = py - enemy.worldY;
+			var dist = Math.sqrt(dx * dx + dy * dy);
+
+			// Check if distance is less than combined radii
+			if (dist < playerRadius + enemyRadius)
+			{
+				return true; // Collision detected
+			}
+		}
+
+		return false; // No collision
     }
 
     function shoot():Void {
@@ -232,8 +260,7 @@ class PlayState extends FlxState {
             em.hitEnemy(idx);
             rc.flash = 0.25;
         }
-        
-        // gun.shootRecoil(); // Old gun system - commented out
+
     }
 
     function pickEnemyInCrosshair():Int {
@@ -309,30 +336,50 @@ class PlayState extends FlxState {
 				continue;
 			}
             
-			// Check if enemy is behind walls (use raycaster's zbuffer)
-			var screenX = Std.int((angle + halfFov) / GameConfig.FOV * W);
-			if (screenX >= 0 && screenX < W && dist >= rc.zbuf[screenX])
+			// Check if enemy is behind walls using line of sight
+			if (!hasLineOfSight(px, py, e.worldX, e.worldY))
 			{
 				e.visible = false;
 				continue;
 			}
 
-			// Calculate billboard size based on distance
-			var scale = (H / dist) / 128.0; // 128 is the frame height
-			if (scale < 0.1)
-				scale = 0.1; // Minimum scale
-			if (scale > 4.0)
-				scale = 4.0; // Maximum scale
+			// Distance-based scaling that reaches maximum at midpoint
+			var maxScale = 2.7; // Maximum scale (aligned with crosshair)
+			var minScale = 0.2; // Minimum scale when far
+			var maxDistance = 12.0; // Total range distance
+			var midDistance = maxDistance / 2; // 6.0 - distance where scaling reaches maximum
+
+			// Calculate scale: grows until midpoint, then stays constant
+			var scale:Float;
+			if (dist >= midDistance)
+			{
+				// Far distance: scale increases as you get closer
+				scale = minScale + (maxScale - minScale) * (1.0 - (dist - midDistance) / midDistance);
+			}
+			else
+			{
+				// Close distance: maintain maximum scale
+				scale = maxScale;
+			}
+
+			// Ensure scale stays within bounds
+			if (scale < minScale)
+				scale = minScale;
+			if (scale > maxScale)
+				scale = maxScale;
 
 			e.scale.set(scale, scale);
 
-			// Position on screen
-			e.x = (angle + halfFov) / GameConfig.FOV * W - (e.width * scale) / 2;
-			e.y = (H / 2) - (e.height * scale) / 2;
+			// Position on screen - center the enemy at crosshair level
+			// Since origin is set to center, x,y represents the center of the sprite
 
-			// Apply visual offsets (breathing effect)
-			e.x += e.visualOffsetX * W;
-			e.y += e.visualOffsetY * H;
+			// Horizontal: position center based on view angle
+			e.x = (angle + halfFov) / GameConfig.FOV * W;
+		
+			// Vertical: center at screen center (crosshair level)
+			// Fixed offset that keeps enemies centered regardless of size
+			var verticalOffset = 50.0; // Fixed offset for all sizes
+			e.y = H / 2 - verticalOffset;
 
 			// Apply flash/fade effects
 			if (e.flash > 0)
