@@ -1,0 +1,62 @@
+package;
+
+import flixel.FlxG;
+import flixel.graphics.FlxGraphic;
+
+/**
+ * Static assets manager for Light Blaster weapon system
+ * 
+ * This class holds all graphics needed for the Light Blaster weapon.
+ * Initialize this class before creating any WeaponLightBlaster instances.
+ */
+class Assets
+{
+	// Weapon graphics array (index 0 = Light Blaster)
+	public static var weaponGraphics:Array<FlxGraphic>;
+	
+	// Muzzle flash graphic
+	public static var muzzleFlashGraphic:FlxGraphic;
+	
+	// Bullet graphic
+	public static var bulletGraphic:FlxGraphic;
+	
+	// Crosshair graphic
+	public static var crosshairGraphic:FlxGraphic;
+	
+	/**
+	 * Load all Light Blaster assets
+	 * Call this once during game initialization (e.g., in PlayState.create())
+	 * 
+	 * @param weaponPath Path to blaster-a.png (default: "assets/images/blaster-a.png")
+	 * @param smokePath Path to smoke.png (default: "assets/images/smoke.png")
+	 * @param bulletPath Path to bullet-foam.png (default: "assets/images/bullet-foam.png")
+	 * @param crosshairPath Path to crosshair.png (default: "assets/images/crosshair006.png")
+	 */
+	public static function loadLightBlasterAssets(
+		weaponPath:String = "assets/images/blaster-a.png",
+		smokePath:String = "assets/images/smoke.png",
+		bulletPath:String = "assets/images/bullet-foam.png",
+		crosshairPath:String = "assets/images/crosshair006.png"
+	):Void
+	{
+		// Initialize array if not already done
+		if (weaponGraphics == null)
+			weaponGraphics = [];
+		
+		// Load weapon graphic
+		weaponGraphics[0] = FlxG.bitmap.add(weaponPath);
+		
+		// Load muzzle flash graphic
+		muzzleFlashGraphic = FlxG.bitmap.add(smokePath);
+		
+		// Load bullet graphic
+		bulletGraphic = FlxG.bitmap.add(bulletPath);
+		
+		// Load crosshair graphic
+		crosshairGraphic = FlxG.bitmap.add(crosshairPath);
+		
+		trace("Light Blaster assets loaded successfully!");
+		trace("Crosshair loaded from: " + crosshairPath + " - Success: " + (crosshairGraphic != null));
+	}
+}
+
