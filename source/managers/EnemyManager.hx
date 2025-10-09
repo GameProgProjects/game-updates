@@ -1,9 +1,9 @@
 package managers;
 
-import flixel.FlxG;
 import Math;
-import entities.Enemy;
 import core.LevelData;
+import entities.Enemy;
+import flixel.FlxG;
 
 class EnemyManager {
     public var list:Array<Enemy>;
@@ -35,20 +35,36 @@ class EnemyManager {
         for (e in list) {
             if (!e.alive && e.fade <= 0) continue;
 
-            var dx = px - e.x;
-            var dy = py - e.y;
+			// Track previous position to detect movement
+			var oldX = e.worldX;
+			var oldY = e.worldY;
+
+			var dx = px - e.worldX;
+			var dy = py - e.worldY;
             var dist = Math.sqrt(dx * dx + dy * dy);
 
             // === collision-safe movement ===
+			var moved = false;
             if (e.alive && dist > 0.6) {
                 var spd = 0.35 * elapsed;
-                var nx = e.x + (dx / dist) * spd;
-                var ny = e.y + (dy / dist) * spd;
+				var nx = e.worldX + (dx / dist) * spd;
+				var ny = e.worldY + (dy / dist) * spd;
 
                 // wall collision checks
-                if (!LevelData.isWall(Std.int(nx), Std.int(e.y))) e.x = nx;
-                if (!LevelData.isWall(Std.int(e.x), Std.int(ny))) e.y = ny;
+				if (!LevelData.isWall(Std.int(nx), Std.int(e.worldY)))
+				{
+					e.worldX = nx;
+					moved = true;
+				}
+				if (!LevelData.isWall(Std.int(e.worldX), Std.int(ny)))
+				{
+					e.worldY = ny;
+					moved = true;
+				}
             }
+
+			// Update animation based on movement state
+			e.updateAnimationState(moved);
 
             // slight breathing / head drift
             e.visualOffsetX = Math.sin(time + e.drift) * 0.02;
@@ -65,7 +81,7 @@ class EnemyManager {
         var e = list[index];
         if (!e.alive) return;
 
-        e.alive = false;
+		e.takeDamage(); // Use the Enemy's takeDamage method to trigger death animation
         e.flash = 1.0;
         e.fade = 1.0;
     }

@@ -1,11 +1,11 @@
 package core;
 
+import Math;
+import entities.Enemy;
 import flixel.FlxG;
 import flixel.FlxSprite;
 import openfl.display.BitmapData;
 import openfl.geom.Rectangle;
-import Math;
-import entities.Enemy;
 
 class Raycaster extends FlxSprite {
     public var map:Array<String>;
@@ -94,59 +94,9 @@ class Raycaster extends FlxSprite {
         }
 
         // ─── ENEMIES ──────────────────────────────────────────
-        var sprites = [];
-        for (e in enemies) if (e.alive) sprites.push({ e:e, d: Math.pow(e.x - px, 2) + Math.pow(e.y - py, 2) });
-        sprites.sort(function(a, b) return Reflect.compare(b.d, a.d));
-
-        var time = FlxG.game.ticks / 20.0;
-        for (s in sprites) {
-            var e = s.e;
-            var dx = e.x - px;
-            var dy = e.y - py;
-            var dist = Math.sqrt(dx * dx + dy * dy);
-            var angle = Math.atan2(dy, dx) - pa;
-            while (angle < -Math.PI) angle += 2 * Math.PI;
-            while (angle > Math.PI) angle -= 2 * Math.PI;
-
-            var halfF = GameConfig.FOV / 2;
-            if (angle < -halfF || angle > halfF) continue;
-
-            // breathing/pulse animation
-            var pulse = 0.9 + 0.1 * Math.sin(time + e.drift);
-            var size = Std.int((H / dist) * pulse);
-            var sx = Std.int((angle + halfF) / GameConfig.FOV * W) - Std.int(size / 2);
-            var sy = (H >> 1) - Std.int(size / 2);
-            var bodyW = Std.int(size * 0.7);
-
-            for (x in sx...(sx + bodyW)) {
-                if (x < 0 || x >= W || dist >= zbuf[x]) continue;
-
-                var rel = Math.abs((x - (sx + bodyW / 2)) / (bodyW / 2));
-                var glow = 1.0 - rel * 0.8; // round glow effect
-                var base = GameConfig.COL_ENEMY;
-                var r = ((base >> 16) & 0xff);
-                var g = ((base >> 8) & 0xff);
-                var b = (base & 0xff);
-
-                // hit flash (fade out when dying)
-                var flashF = e.alive ? e.flash : e.fade;
-                var f = (1.0 - Math.min(1.0, dist / GameConfig.MAX_DIST)) * glow + flashF;
-
-                var rr = Std.int(Math.min(255, r * f));
-                var gg = Std.int(Math.min(255, g * f));
-                var bb = Std.int(Math.min(255, b * f));
-
-                var col = (0xff << 24) | (rr << 16) | (gg << 8) | bb;
-                bmd.fillRect(new Rectangle(x, sy, 1, size), col);
-            }
-
-            // fade/decrease flash timers
-            if (e.flash > 0) e.flash -= 0.05;
-            if (!e.alive) {
-                e.fade -= 0.02;
-                if (e.fade < 0) e.fade = 0;
-            }
-        }
+		// Enemies are now rendered as billboard sprites in PlayState
+		// We still need to populate zbuffer for occlusion testing
+		// (The zbuffer is already filled by wall rendering above)
 
         bmd.unlock();
         dirty = true;

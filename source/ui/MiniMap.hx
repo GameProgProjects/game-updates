@@ -1,12 +1,12 @@
 package ui;
 
+import Math;
+import core.GameConfig;
+import core.LevelData;
+import entities.Enemy;
 import flixel.FlxSprite;
 import openfl.display.BitmapData;
 import openfl.geom.Rectangle;
-import Math;
-import entities.Enemy;
-import core.GameConfig;
-import core.LevelData;
 
 class MiniMap extends FlxSprite {
     var map:Array<String>;
@@ -54,8 +54,8 @@ class MiniMap extends FlxSprite {
         // === draw enemies ===
         for (e in enemies)
             if (e.alive) {
-                var sx = Std.int(half + (e.x - px) * zoom);
-                var sy = Std.int(half + (e.y - py) * zoom);
+				var sx = Std.int(half + (e.worldX - px) * zoom);
+				var sy = Std.int(half + (e.worldY - py) * zoom);
                 if (insideCircle(sx, sy))
                     bmd.fillRect(new Rectangle(sx, sy, 3, 3), 0xffff3333);
             }

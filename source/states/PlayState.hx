@@ -74,6 +74,12 @@ class PlayState extends FlxState {
         em = new EnemyManager();
         em.loadFromMap(map, GameConfig.MIN_ENEMIES);
 
+		// Add all enemies to the state so they render as sprites
+		for (enemy in em.list)
+		{
+			add(enemy);
+		}
+
         hud = new HUD();
         add(hud);
 
@@ -184,6 +190,9 @@ class PlayState extends FlxState {
         }
 
         rc.renderScene(pl.x, pl.y, pl.a, em.list);
+		// Position enemies as billboards on screen
+		updateEnemyBillboards(pl.x, pl.y, pl.a);
+        
         hud.updateHUD(health, em.living(), timeLeft, weapon.getAmmoString());
         mini.render(pl.x, pl.y, pl.a, em.list);
         // gun.updateGun(elapsed); // Old gun system - commented out
@@ -236,13 +245,14 @@ class PlayState extends FlxState {
         for (i in 0...em.list.length) {
             var e = em.list[i];
             if (!e.alive) continue;
-            var dx = e.x - px;
-            var dy = e.y - py;
+			var dx = e.worldX - px;
+			var dy = e.worldY - py;
             var dist = Math.sqrt(dx * dx + dy * dy);
             var ang = Math.atan2(dy, dx) - pa;
             while (ang < -Math.PI) ang += 2 * Math.PI;
             while (ang > Math.PI) ang -= 2 * Math.PI;
-            if (Math.abs(ang) < cone && dist < minDist && hasLineOfSight(px, py, e.x, e.y)) {
+			if (Math.abs(ang) < cone && dist < minDist && hasLineOfSight(px, py, e.worldX, e.worldY))
+			{
                 minDist = dist;
                 hit = i;
             }
@@ -266,5 +276,83 @@ class PlayState extends FlxState {
         }
         return true;
     }
-}
+	/**
+	 * Position enemies as billboards (2D sprites that face the camera)
+	 * based on player position and viewing angle
+	 */
+	function updateEnemyBillboards(px:Float, py:Float, pa:Float):Void
+	{
+		var W = GameConfig.SCREEN_W;
+		var H = GameConfig.SCREEN_H;
+		var halfFov = GameConfig.FOV / 2;
 
+		for (e in em.list)
+		{
+			// Calculate enemy position relative to player
+			var dx = e.worldX - px;
+			var dy = e.worldY - py;
+			var dist = Math.sqrt(dx * dx + dy * dy);
+
+			// Calculate angle to enemy relative to player's view
+			var angle = Math.atan2(dy, dx) - pa;
+
+			// Normalize angle to -PI to PI
+			while (angle < -Math.PI)
+				angle += 2 * Math.PI;
+			while (angle > Math.PI)
+				angle -= 2 * Math.PI;
+
+			// Check if enemy is within field of view
+			if (angle < -halfFov || angle > halfFov)
+			{
+				e.visible = false;
+				continue;
+			}
+            
+			// Check if enemy is behind walls (use raycaster's zbuffer)
+			var screenX = Std.int((angle + halfFov) / GameConfig.FOV * W);
+			if (screenX >= 0 && screenX < W && dist >= rc.zbuf[screenX])
+			{
+				e.visible = false;
+				continue;
+			}
+
+			// Calculate billboard size based on distance
+			var scale = (H / dist) / 128.0; // 128 is the frame height
+			if (scale < 0.1)
+				scale = 0.1; // Minimum scale
+			if (scale > 4.0)
+				scale = 4.0; // Maximum scale
+
+			e.scale.set(scale, scale);
+
+			// Position on screen
+			e.x = (angle + halfFov) / GameConfig.FOV * W - (e.width * scale) / 2;
+			e.y = (H / 2) - (e.height * scale) / 2;
+
+			// Apply visual offsets (breathing effect)
+			e.x += e.visualOffsetX * W;
+			e.y += e.visualOffsetY * H;
+
+			// Apply flash/fade effects
+			if (e.flash > 0)
+			{
+				e.alpha = 1.0;
+				e.color = 0xFFFFFF; // White flash
+			}
+			else if (!e.alive)
+			{
+				e.alpha = e.fade;
+				e.color = 0xFFFFFF;
+			}
+			else
+			{
+				e.alpha = 1.0;
+				e.color = 0xFFFFFF;
+			}
+
+			e.visible = true;
+		}
+	}
+}
+// ENSURE: enemies added after raycaster so enemies render on top of background.
