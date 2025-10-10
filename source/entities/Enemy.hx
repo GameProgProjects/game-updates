@@ -5,7 +5,7 @@ import flixel.FlxSprite;
 
 /**
  * Spritesheet Enemy compatible with legacy pulsing fields.
- * PNGs expected at: assets/images/Idle.png, Walk.png, Dead.png
+ * PNGs expected at: assets/images/Idle.png, Dead.png
  * Adjust FRAME_W / FRAME_H if your per-frame size differs.
  */
 class Enemy extends FlxSprite
@@ -17,6 +17,7 @@ class Enemy extends FlxSprite
 	// Legacy fields referenced by Raycaster/EnemyManager
     public var flash:Float = 0;            // flash intensity (0..1)
 	public var fade:Float = 1; // fade intensity (0..1)
+
 
     public var deathAnimationComplete:Bool = false;
 
@@ -55,10 +56,7 @@ class Enemy extends FlxSprite
         {
             case "idle":
                 // Idle.png: 7 frames
-                animation.add("idle", [0,1,2,3,4,5,6], 8, true);
-            case "walk":
-                // Walk.png: 10 frames
-                animation.add("walk", [0,1,2,3,4,5,6,7,8,9], 10, true);
+				animation.add("idle", [0, 1, 2, 3, 4, 5, 6], 8, true);
             case "dead":
                 // Dead.png: 5 frames (one-shot)
                 animation.add("dead", [0,1,2,3,4], 8, false);
@@ -73,9 +71,7 @@ class Enemy extends FlxSprite
         switch (sheet)
         {
             case "idle":
-                loadGraphic("assets/images/Idle.png", true, FRAME_W, FRAME_H);
-            case "walk":
-                loadGraphic("assets/images/Walk.png", true, FRAME_W, FRAME_H);
+				loadGraphic("assets/images/Idle.png", true, FRAME_W, FRAME_H);
             case "dead":
                 loadGraphic("assets/images/Dead.png", true, FRAME_W, FRAME_H);
         }
@@ -86,7 +82,7 @@ class Enemy extends FlxSprite
 
     // ------------------ STATE CONTROL ------------------
 
-    /** Managers call this to toggle walking vs idle animation. */
+	/** Managers call this to set animation state. */
     public function updateAnimationState(moving:Bool):Void
     {
         if (!alive)
@@ -96,16 +92,10 @@ class Enemy extends FlxSprite
             return;
         }
 
-        if (moving)
-        {
-            loadSheet("walk");
-            if (animation.name != "walk") animation.play("walk");
-        }
-        else
-        {
-            loadSheet("idle");
-            if (animation.name != "idle") animation.play("idle");
-        }
+		// Enemies are stationary, always idle when alive
+		loadSheet("idle");
+		if (animation.name != "idle")
+			animation.play("idle");
     }
 
     override public function update(elapsed:Float):Void

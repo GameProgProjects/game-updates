@@ -23,6 +23,9 @@ class Assets
 	// Crosshair graphic
 	public static var crosshairGraphic:FlxGraphic;
 	
+	// Wall texture graphics
+	public static var brickTexture:FlxGraphic;
+	
 	/**
 	 * Load all Light Blaster assets
 	 * Call this once during game initialization (e.g., in PlayState.create())
@@ -31,12 +34,14 @@ class Assets
 	 * @param smokePath Path to smoke.png (default: "assets/images/smoke.png")
 	 * @param bulletPath Path to bullet-foam.png (default: "assets/images/bullet-foam.png")
 	 * @param crosshairPath Path to crosshair.png (default: "assets/images/crosshair006.png")
+	 * @param brickPath Path to brick texture (default: "assets/images/BRICKS.png")
 	 */
 	public static function loadLightBlasterAssets(
 		weaponPath:String = "assets/images/blaster-a.png",
 		smokePath:String = "assets/images/smoke.png",
 		bulletPath:String = "assets/images/bullet-foam.png",
-		crosshairPath:String = "assets/images/crosshair006.png"
+		crosshairPath:String = "assets/images/crosshair006.png",
+			brickPath:String = "assets/images/BRICKS.png"
 	):Void
 	{
 		// Initialize array if not already done
@@ -55,8 +60,9 @@ class Assets
 		// Load crosshair graphic
 		crosshairGraphic = FlxG.bitmap.add(crosshairPath);
 		
-		trace("Light Blaster assets loaded successfully!");
-		trace("Crosshair loaded from: " + crosshairPath + " - Success: " + (crosshairGraphic != null));
+		// Load wall texture graphics
+		brickTexture = FlxG.bitmap.add(brickPath);
+		
 	}
 }
 

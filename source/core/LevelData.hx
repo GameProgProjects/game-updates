@@ -71,7 +71,14 @@ class LevelData {
         var M = (MAP == null) ? MAPS[0] : MAP;
         if (y < 0 || y >= M.length) return true;
         if (x < 0 || x >= M[0].length) return true;
-        return M[y].charAt(x) == "#";
+		var cell = M[y].charAt(x);
+		return cell == "#";
+	}
+
+	public static function getWallType(x:Int, y:Int):Int
+	{
+		// All walls are now brick
+		return 0;
     }
 
     public static function eachFreeTile(cb:Int->Int->Void):Void {

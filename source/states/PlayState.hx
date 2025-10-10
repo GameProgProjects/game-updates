@@ -87,14 +87,12 @@ class PlayState extends FlxState {
             crosshair.loadGraphic(Assets.crosshairGraphic);
             crosshair.scale.set(2.0, 2.0); // Smaller, more reasonable scale
             crosshair.x = (GameConfig.SCREEN_W - crosshair.width) / 2;
-            crosshair.y = (GameConfig.SCREEN_H - crosshair.height) / 2;
-            trace("✅ Crosshair image loaded! Size: " + crosshair.width + "x" + crosshair.height + " (scaled to " + (crosshair.width * 2) + "x" + (crosshair.height * 2) + ")");
+			crosshair.y = (GameConfig.SCREEN_H - crosshair.height) / 2;
         } else {
             // Fallback if image not found
             crosshair.makeGraphic(4, 4, 0xffffffff);
             crosshair.x = (GameConfig.SCREEN_W - crosshair.width) / 2;
-            crosshair.y = (GameConfig.SCREEN_H - crosshair.height) / 2;
-            trace("❌ Crosshair image NOT loaded! Using fallback white square");
+			crosshair.y = (GameConfig.SCREEN_H - crosshair.height) / 2;
         }
         
         crosshair.scrollFactor.set(0, 0); // Don't scroll with camera
@@ -114,8 +112,8 @@ class PlayState extends FlxState {
         
         // 🎯 Light Blaster weapon system
         weapon = new WeaponLightBlaster(
-            GameConfig.SCREEN_W / 2 - 50,
-            GameConfig.SCREEN_H - 280  // Moved up for better visibility
+		GameConfig.SCREEN_W / 2 + 100, // Move right (smaller offset)
+			GameConfig.SCREEN_H - 325 // Move down (less negative offset)
         );
         add(weapon);
 
@@ -345,21 +343,28 @@ class PlayState extends FlxState {
 
 			// Distance-based scaling that reaches maximum at midpoint
 			var maxScale = 2.7; // Maximum scale (aligned with crosshair)
-			var minScale = 0.2; // Minimum scale when far
-			var maxDistance = 12.0; // Total range distance
-			var midDistance = maxDistance / 2; // 6.0 - distance where scaling reaches maximum
+			var minScale = 0.8; // Minimum scale when far (increased from 0.2)
+			var maxDistance = 10.0; // Total range distance (reduced from 12.0)
+			var midDistance = maxDistance / 4.0; // 3.0 - distance where scaling reaches maximum (reduced from 4.0)
+			var minDistance = midDistance * 2.0; // 8.0 - distance where scaling stops getting smaller
 
 			// Calculate scale: grows until midpoint, then stays constant
 			var scale:Float;
-			if (dist >= midDistance)
-			{
-				// Far distance: scale increases as you get closer
-				scale = minScale + (maxScale - minScale) * (1.0 - (dist - midDistance) / midDistance);
-			}
-			else
+			if (dist <= midDistance)
 			{
 				// Close distance: maintain maximum scale
 				scale = maxScale;
+			}
+			else if (dist <= minDistance)
+			{
+				// Medium distance: scale decreases as you get further
+				var progress = (dist - midDistance) / (minDistance - midDistance);
+				scale = maxScale - (maxScale - minScale) * progress;
+			}
+			else
+			{
+				// Far distance: maintain minimum scale (don't get smaller)
+				scale = minScale;
 			}
 
 			// Ensure scale stays within bounds

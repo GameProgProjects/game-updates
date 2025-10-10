@@ -1,6 +1,7 @@
 package managers;
 
 import Math;
+import core.GameConfig;
 import core.LevelData;
 import entities.Enemy;
 import flixel.FlxG;

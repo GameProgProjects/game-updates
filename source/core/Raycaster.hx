@@ -1,5 +1,6 @@
 package core;
 
+import Assets;
 import Math;
 import entities.Enemy;
 import flixel.FlxG;
@@ -30,6 +31,29 @@ class Raycaster extends FlxSprite {
         var b = Std.int((col & 0xff) * f);
         return (0xff << 24) | (r << 16) | (g << 8) | b;
     }
+
+	inline function sampleTexture(texture:BitmapData, texX:Float, texY:Float):Int
+	{
+		var x = Std.int(texX * texture.width) % texture.width;
+		var y = Std.int(texY * texture.height) % texture.height;
+		if (x < 0)
+			x += texture.width;
+		if (y < 0)
+			y += texture.height;
+		return texture.getPixel32(x, y);
+	}
+
+	function getTextureForWallType(wallType:Int):BitmapData
+	{
+		// Always use brick texture for walls
+		if (Assets.brickTexture != null)
+		{
+			return Assets.brickTexture.bitmap;
+		}
+		// Fallback to solid color if texture not loaded
+		return null;
+	}
+
 
     public function renderScene(px:Float, py:Float, pa:Float, enemies:Array<Enemy>):Void {
         var W = GameConfig.SCREEN_W;
@@ -82,13 +106,52 @@ class Raycaster extends FlxSprite {
 
             var lineH = Std.int(H / perpWallDist);
             if (lineH > H) lineH = H;
-            var startY = (-lineH / 2 + half);
-            var endY = (lineH / 2 + half);
+			var startY = Std.int(-lineH / 2 + half);
+			var endY = Std.int(lineH / 2 + half);
             if (startY < 0) startY = 0;
             if (endY >= H) endY = H - 1;
 
-            var wallCol = shade(GameConfig.COL_WALL, perpWallDist);
-            bmd.fillRect(new Rectangle(xpix, startY, 1, endY - startY + 1), wallCol);
+			// Get wall type and texture
+			var wallType = LevelData.getWallType(mapX, mapY);
+			var texture:BitmapData = getTextureForWallType(wallType);
+
+			if (texture != null)
+			{
+				// Calculate texture coordinates
+				var wallX:Float;
+				if (side == 0)
+				{
+					wallX = py + perpWallDist * rayDirY;
+				}
+				else
+				{
+					wallX = px + perpWallDist * rayDirX;
+				}
+				wallX -= Math.floor(wallX);
+
+				var texX = Std.int(wallX * texture.width);
+				if ((side == 0 && rayDirX > 0) || (side == 1 && rayDirY < 0))
+				{
+					texX = texture.width - texX - 1;
+				}
+
+				// Draw textured wall column
+				var y:Int = startY;
+				while (y <= endY)
+				{
+					var texY = Std.int((y - startY) / (endY - startY + 1) * texture.height);
+					var texColor = texture.getPixel32(texX, texY);
+					var shadedColor = shade(texColor, perpWallDist);
+					bmd.setPixel32(xpix, y, shadedColor);
+					y++;
+				}
+			}
+			else
+			{
+				// Fallback to solid color if texture not available
+				var wallCol = shade(GameConfig.COL_WALL, perpWallDist);
+				bmd.fillRect(new Rectangle(xpix, startY, 1, endY - startY + 1), wallCol);
+			}
 
             zbuf[xpix] = perpWallDist;
         }
