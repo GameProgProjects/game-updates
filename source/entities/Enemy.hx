@@ -1,0 +1,130 @@
+package entities;
+
+import flixel.FlxG;
+import flixel.FlxSprite;
+
+/**
+ * Spritesheet Enemy compatible with legacy pulsing fields.
+ * PNGs expected at: assets/images/Idle.png, Dead.png
+ * Adjust FRAME_W / FRAME_H if your per-frame size differs.
+ */
+class Enemy extends FlxSprite
+{
+    // World position (set by your managers)
+    public var worldX:Float;
+    public var worldY:Float;
+
+	// Legacy fields referenced by Raycaster/EnemyManager
+    public var flash:Float = 0;            // flash intensity (0..1)
+	public var fade:Float = 1; // fade intensity (0..1)
+
+
+    public var deathAnimationComplete:Bool = false;
+
+    // Alias property so old code using isAlive still works (maps to FlxBasic.alive)
+    public var isAlive(get, set):Bool;
+    inline function get_isAlive():Bool return alive;
+    inline function set_isAlive(v:Bool):Bool { alive = v; return v; }
+
+    static inline var FRAME_W:Int = 128;
+    static inline var FRAME_H:Int = 128;
+
+    var currentSheet:String = "";
+
+    public function new(wx:Float, wy:Float)
+    {
+        super();
+        worldX = wx;
+        worldY = wy;
+
+        // you position in screen space each frame
+        scrollFactor.set(0, 0);
+
+        // start alive & idling
+        alive = true;
+        loadSheet("idle");
+        animation.play("idle");
+        
+        // Center the origin so both Idle and Dead animations position from the same point
+        origin.set(FRAME_W / 2, FRAME_H / 2);
+    }
+
+    // ------------------ SHEETS + ANIMS ------------------
+
+    inline function defineAnims(sheet:String):Void
+    {
+        animation.destroyAnimations();
+        switch (sheet)
+        {
+            case "idle":
+                // Idle.png: 7 frames
+				animation.add("idle", [0, 1, 2, 3, 4, 5, 6], 8, true);
+            case "dead":
+                // Dead.png: 5 frames (one-shot)
+                animation.add("dead", [0,1,2,3,4], 8, false);
+        }
+    }
+
+    public function loadSheet(sheet:String):Void
+    {
+        if (currentSheet == sheet) return;
+        currentSheet = sheet;
+
+        switch (sheet)
+        {
+            case "idle":
+				loadGraphic("assets/images/Idle.png", true, FRAME_W, FRAME_H);
+            case "dead":
+                loadGraphic("assets/images/Dead.png", true, FRAME_W, FRAME_H);
+        }
+
+        defineAnims(sheet);
+        updateHitbox();
+        
+        // Re-center origin after loading new sheet to ensure consistent positioning
+        origin.set(FRAME_W, FRAME_H);
+    }
+
+    // ------------------ STATE CONTROL ------------------
+
+	/** Managers call this to set animation state. */
+    public function updateAnimationState(moving:Bool):Void
+    {
+        if (!alive)
+        {
+            loadSheet("dead");
+            if (animation.name != "dead") animation.play("dead", true);
+            return;
+        }
+
+		// Enemies are stationary, always idle when alive
+		loadSheet("idle");
+		if (animation.name != "idle")
+			animation.play("idle");
+    }
+
+    override public function update(elapsed:Float):Void
+    {
+        super.update(elapsed);
+
+        // when dead, note when the one-shot finishes
+        if (!alive && !deathAnimationComplete && animation.finished)
+            deathAnimationComplete = true;
+    }
+
+
+    /** Legacy hit effect used by your managers/raycaster. */
+    public function takeDamage():Void
+    {
+        if (!alive) return;
+        alive = false;
+
+        // external code already decays these; initialize to full
+        flash = 1.0;
+        fade  = 1.0;
+
+        loadSheet("dead");
+        animation.play("dead", true);
+        deathAnimationComplete = false;
+    }
+}
