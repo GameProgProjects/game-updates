@@ -14,7 +14,7 @@ class HUD extends FlxText {
     public function updateHUD(health:Int, enemies:Int, timeLeft:Float, ammo:String = ""):Void {
         var t = Std.string(Math.fround(timeLeft * 10) / 10);
         var ammoDisplay = ammo != "" ? "    Ammo: " + ammo : "";
-        text = "HP: " + health + "    Enemies: " + enemies + "    Time: " + t + ammoDisplay +
+		text = "HP: " + health + "    Time: " + t + ammoDisplay +
                "\nW/S move   A/D strafe   Mouse look   Click: Fire   R: Reload";
     }
 }

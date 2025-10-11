@@ -38,5 +38,15 @@ class MouseLock {
         return 0;
         #end
     }
+	public static function disable():Void
+	{
+		#if html5
+		Syntax.code("
+            if (document.exitPointerLock) {
+                document.exitPointerLock();
+            }
+        ");
+		#end
+	}
 }
 

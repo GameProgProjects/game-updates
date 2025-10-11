@@ -11,8 +11,8 @@ class WeaponLightBlaster extends FlxSprite
 	// Light Blaster stats
 	public var damage:Int = 25;
 	public var fireRate:Float = 0.2; // Time between shots
-	public var ammo:Int = 12; // Clip size
-	public var maxAmmo:Int = 60; // Reserve ammo
+	public var ammo:Int = 6; // Clip size
+	public var maxAmmo:Int = 24; // Reserve ammo
 	public var reloadTime:Float = 1.0; // Reload duration
 	public var spread:Float = 2.0; // Accuracy in degrees
 	public var isAutomatic:Bool = false; // Semi-automatic
@@ -126,9 +126,10 @@ class WeaponLightBlaster extends FlxSprite
 	
 	public function reload():Bool
 	{
-		if (isReloading || ammo == 12) return false; // 12 = max clip size
+		if (isReloading || ammo == 6)
+			return false; // 6 = max clip size
 		
-		var ammoNeeded = 12 - ammo;
+		var ammoNeeded = 6 - ammo;
 		if (maxAmmo <= 0) return false;
 		
 		isReloading = true;
@@ -146,7 +147,7 @@ class WeaponLightBlaster extends FlxSprite
 	
 	private function finishReload():Void
 	{
-		var ammoNeeded = 12 - ammo; // 12 = max clip size
+		var ammoNeeded = 6 - ammo; // 6 = max clip size
 		var ammoToAdd = Std.int(Math.min(ammoNeeded, maxAmmo));
 		
 		ammo += ammoToAdd;

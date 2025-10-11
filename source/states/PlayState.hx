@@ -35,8 +35,11 @@ class PlayState extends FlxState {
     var timeLeft:Float = GameConfig.TIMER_START;
 	var gameOver:Bool = false;
     var overlay:FlxText;
+	var startPrompt:FlxText;
+	var gameStarted:Bool = false;
 
     var camBobTimer:Float = 0;
+	var mouseHideCallback:Void->Void;
 
     override public function create():Void {
         super.create();
@@ -44,9 +47,27 @@ class PlayState extends FlxState {
         // 🎯 Load assets FIRST before creating any sprites
         Assets.loadLightBlasterAssets();
 
+		// Stop menu music and start gameplay music
+		if (FlxG.sound.music != null)
+		{
+			FlxG.sound.music.stop();
+		}
+
+		// Play background music for gameplay
+		try
+		{
+			FlxG.sound.playMusic("assets/music/bgm.mp3", 0.5, true);
+		}
+		catch (e:Dynamic)
+		{
+			trace("Could not load gameplay music: " + e);
+		}
+
         FlxG.mouse.visible = false;
         FlxG.mouse.useSystemCursor = false;
-        FlxG.signals.postStateSwitch.add(() -> FlxG.mouse.visible = false);
+		// Store callback so we can remove it later
+		mouseHideCallback = () -> FlxG.mouse.visible = false;
+		FlxG.signals.postStateSwitch.add(mouseHideCallback);
 
         MouseLock.enable();
         MouseLock.installMouseMove();
@@ -104,6 +125,12 @@ class PlayState extends FlxState {
         overlay.scrollFactor.set(0, 0);
         overlay.alpha = 0;
         add(overlay);
+		// Start prompt - shows until first click
+		startPrompt = new FlxText(0, GameConfig.SCREEN_H / 2 - 20, GameConfig.SCREEN_W, "CLICK TO START PLAYING");
+		startPrompt.setFormat(null, 24, 0xff00ff00, "center");
+		startPrompt.setBorderStyle(OUTLINE, 0xff000000, 2);
+		startPrompt.scrollFactor.set(0, 0);
+		add(startPrompt);
 
         // 🗺️ minimap
         mini = new MiniMap(map, 140, 4);
@@ -125,6 +152,11 @@ class PlayState extends FlxState {
         super.destroy();
         Lib.current.stage.removeEventListener(MouseEvent.MOUSE_DOWN, onMouseDown);
         Lib.current.stage.removeEventListener(KeyboardEvent.KEY_DOWN, onKeyDown);
+		// Remove the mouse hide callback to prevent it from affecting other states
+		if (mouseHideCallback != null)
+		{
+			FlxG.signals.postStateSwitch.remove(mouseHideCallback);
+		}
     }
 
     function onKeyDown(e:KeyboardEvent):Void {
@@ -133,30 +165,88 @@ class PlayState extends FlxState {
             if (!gameOver && weapon != null) {
                 weapon.reload();
             } else {
+				e.preventDefault();
                 FlxG.resetState();
             }
         }
+		if (e.keyCode == 77)
+		{
+			// M key - return to main menu when game is over
+			if (gameOver)
+			{
+				e.preventDefault();
+				// Stop gameplay music
+				if (FlxG.sound.music != null)
+				{
+					FlxG.sound.music.stop();
+				}
+				// Disable mouse lock before returning to menu
+				MouseLock.disable();
+				// Make mouse visible and use system cursor
+				FlxG.mouse.visible = true;
+				FlxG.mouse.useSystemCursor = true;
+				FlxG.switchState(MenuState.new);
+			}
+		}
     }
 
-    function onMouseDown(_):Void shoot();
+	function onMouseDown(_):Void
+	{
+		// Hide start prompt on first click
+		if (!gameStarted)
+		{
+			gameStarted = true;
+			if (startPrompt != null)
+			{
+				remove(startPrompt);
+				startPrompt = null;
+			}
+			return; // Don't shoot on the first click
+		}
+		shoot();
+	}
 
     override public function update(elapsed:Float):Void {
         super.update(elapsed);
 
         if (overlay.alpha < 1 && gameOver) overlay.alpha += elapsed * 1.5;
+		// Check for M key to return to menu when game is over
+		if (gameOver && FlxG.keys.justPressed.M)
+		{
+			// Stop gameplay music
+			if (FlxG.sound.music != null)
+			{
+				FlxG.sound.music.stop();
+			}
+			// Disable mouse lock before returning to menu
+			MouseLock.disable();
+			// Make mouse visible and use system cursor
+			FlxG.mouse.visible = true;
+			FlxG.mouse.useSystemCursor = true;
+			FlxG.switchState(MenuState.new);
+			return;
+		}
+        
         if (gameOver) return;
+		// Don't update game logic until player clicks to start
+		if (!gameStarted)
+			return;
 
         timeLeft -= elapsed;
         if (timeLeft <= 0) {
             timeLeft = 0;
             gameOver = true;
-            overlay.text = "YOU DIED\nPress R to restart";
+			overlay.text = "TIME OVER\nPress R to restart\nPress M for Main Menu";
         }
 
         var mdx = MouseLock.getDX();
         pl.a += mdx * 0.0025;
 
-        var spd = GameConfig.MOVE_SPEED * elapsed;
+		// Check for sprint (Shift key)
+		var isSprinting = FlxG.keys.pressed.SHIFT;
+		var sprintMultiplier = isSprinting ? GameConfig.SPRINT_MULTIPLIER : 1.0;
+		var spd = GameConfig.MOVE_SPEED * elapsed * sprintMultiplier;
+        
         var mx = 0.0;
         var my = 0.0;
         if (FlxG.keys.pressed.W) { mx += Math.cos(pl.a) * spd; my += Math.sin(pl.a) * spd; }
@@ -166,17 +256,35 @@ class PlayState extends FlxState {
 
         tryMove(mx, my);
 
-        // camera bob
+		// camera bob - faster when sprinting
         var moving = (FlxG.keys.pressed.W || FlxG.keys.pressed.A || FlxG.keys.pressed.S || FlxG.keys.pressed.D);
-        if (moving) camBobTimer += elapsed * 6; else camBobTimer *= 0.9;
+		var bobSpeed = isSprinting ? 9 : 6; // faster bob when sprinting
+		if (moving)
+			camBobTimer += elapsed * bobSpeed;
+		else
+			camBobTimer *= 0.9;
         FlxG.camera.y = Math.sin(camBobTimer) * 3;
         FlxG.camera.x = Math.cos(camBobTimer * 0.5) * 2;
 
-		em.update(elapsed, pl.x, pl.y);
+		// Update enemies and receive damage
+		var damage = em.update(elapsed, pl.x, pl.y);
+		if (damage > 0)
+		{
+			health -= Std.int(Math.ceil(damage));
+			if (health < 0)
+				health = 0;
+
+			// Check if player died
+			if (health <= 0 && !gameOver)
+			{
+				gameOver = true;
+				overlay.text = "YOU DIED\nPress R to restart\nPress M for Main Menu";
+			}
+		}
 
         if (!gameOver && em.living() == 0) {
             gameOver = true;
-            overlay.text = "YOU WIN\nPress R to restart";
+			overlay.text = "YOU WIN\nPress R to restart\nPress M for Main Menu";
         }
 
         rc.renderScene(pl.x, pl.y, pl.a, em.list);
@@ -345,7 +453,7 @@ class PlayState extends FlxState {
 			}
 
 		// Progressive distance-based scaling with multiple breakpoints
-		var maxScale = 4.0; // Maximum scale at closest range
+			var maxScale = 3.0; // Maximum scale at closest range
 		var minScale = 0.8; // Minimum scale when very far away
 		var maxDistance = 10.0; // Base distance
 		
@@ -358,11 +466,11 @@ class PlayState extends FlxState {
 		var dist_max_plus_full = maxDistance * 2.0;  // 20.0 - extremely far breakpoint
 		
 		// Define scale values at each breakpoint
-		var scale_at_quarter = maxScale;       // 4.0 at closest
+			var scale_at_quarter = maxScale; // 3.0 at closest
 		var scale_at_third = 2.5;              // 2.5 at medium-close
 		var scale_at_half = 1.5;               // 1.5 at medium
-		var scale_at_max = 1.2;                // 1.2 at far (10.0)
-		var scale_at_max_plus_half = 1.0;      // 1.0 at very far (15.0)
+			var scale_at_max = 1.0; // 1.0 at far (10.0)
+			var scale_at_max_plus_half = 0.8; // 0.8 at very far (15.0)
 		
 		// Calculate scale based on distance with progressive tiers
 		var scale:Float;

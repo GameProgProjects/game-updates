@@ -8,6 +8,7 @@ class GameConfig {
     public static var FOV:Float = Math.PI / 3; // 60 deg
     public static inline var MAX_DIST:Float = 30;
     public static inline var MOVE_SPEED:Float = 3.2; // tiles/sec
+	public static inline var SPRINT_MULTIPLIER:Float = 1.8; // sprint speed multiplier
     public static inline var ROT_SPEED:Float = 2.6;  // rad/sec
     public static inline var ENEMY_SPEED:Float = 1.6; // natural walking
 	public static inline var TIMER_START:Float = 30.0; // seconds

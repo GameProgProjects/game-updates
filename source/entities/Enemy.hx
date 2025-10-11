@@ -18,8 +18,11 @@ class Enemy extends FlxSprite
     public var flash:Float = 0;            // flash intensity (0..1)
 	public var fade:Float = 1; // fade intensity (0..1)
 
-
+	// Attack state
+	public var isAttacking:Bool = false;
+	public var attackCooldown:Float = 0;
     public var deathAnimationComplete:Bool = false;
+	public var hasDealtDamageThisAttack:Bool = false;
 
     // Alias property so old code using isAlive still works (maps to FlxBasic.alive)
     public var isAlive(get, set):Bool;
@@ -59,6 +62,10 @@ class Enemy extends FlxSprite
             case "idle":
                 // Idle.png: 7 frames
 				animation.add("idle", [0, 1, 2, 3, 4, 5, 6], 8, true);
+			case "shot":
+				// Shot.png: 12 frames (complete pistol draw and fire animation)
+				animation.add("shot", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 12, false);
+				trace("Defining shot animation with 12 frames at 12 FPS");
             case "dead":
                 // Dead.png: 5 frames (one-shot)
                 animation.add("dead", [0,1,2,3,4], 8, false);
@@ -74,6 +81,9 @@ class Enemy extends FlxSprite
         {
             case "idle":
 				loadGraphic("assets/images/Idle.png", true, FRAME_W, FRAME_H);
+			case "shot":
+				loadGraphic("assets/images/Shot.png", true, FRAME_W, FRAME_H);
+				trace("Loading Shot.png with 12 frames");
             case "dead":
                 loadGraphic("assets/images/Dead.png", true, FRAME_W, FRAME_H);
         }
@@ -97,7 +107,16 @@ class Enemy extends FlxSprite
             return;
         }
 
-		// Enemies are stationary, always idle when alive
+		// If attacking, play shot animation
+		if (isAttacking)
+		{
+			loadSheet("shot");
+			if (animation.name != "shot")
+				animation.play("shot", true);
+			return;
+		}
+
+		// Enemies are stationary, idle when not attacking
 		loadSheet("idle");
 		if (animation.name != "idle")
 			animation.play("idle");
@@ -107,22 +126,48 @@ class Enemy extends FlxSprite
     {
         super.update(elapsed);
 
+		// Handle attack cooldown
+		if (attackCooldown > 0)
+			attackCooldown -= elapsed;
+
+		// When shot animation finishes, either return to idle or deal damage
+		if (isAttacking && animation.finished)
+		{
+			isAttacking = false;
+			// hasDealtDamageThisAttack remains true so EnemyManager can apply damage
+		}
+
         // when dead, note when the one-shot finishes
         if (!alive && !deathAnimationComplete && animation.finished)
             deathAnimationComplete = true;
     }
+	/** Start attack animation - called by manager when in range */
+	public function startAttack():Void
+	{
+		if (!alive || isAttacking || attackCooldown > 0)
+			return;
+
+		isAttacking = true;
+		hasDealtDamageThisAttack = true; // Mark that damage should be dealt when animation finishes
+		attackCooldown = 4.0; // 4 second cooldown between attacks
+	}
 
 
     /** Legacy hit effect used by your managers/raycaster. */
     public function takeDamage():Void
     {
         if (!alive) return;
+
         alive = false;
 
         // external code already decays these; initialize to full
         flash = 1.0;
         fade  = 1.0;
 
+		// Cancel any ongoing attack - enemy dies immediately
+		isAttacking = false;
+		hasDealtDamageThisAttack = false; // Cancel damage since enemy died before finishing attack
+        
         loadSheet("dead");
         animation.play("dead", true);
         deathAnimationComplete = false;

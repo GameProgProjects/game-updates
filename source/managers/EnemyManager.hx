@@ -98,15 +98,31 @@ class EnemyManager {
 		return true;
 	}
 
-    public function update(elapsed:Float, px:Float, py:Float):Void {
+	public function update(elapsed:Float, px:Float, py:Float):Float
+	{
         var time = FlxG.game.ticks / 60.0;
+		var totalDamage:Float = 0;
+        
         for (e in list) {
             if (!e.alive && e.fade <= 0) continue;
-
 
 			var dx = px - e.worldX;
 			var dy = py - e.worldY;
             var dist = Math.sqrt(dx * dx + dy * dy);
+
+			// Check if player is in attack range (2 * midDistance)
+			// Assuming midDistance is around 5, so attack range is ~10
+			var attackRange = 10.0;
+			if (e.alive && dist <= attackRange)
+			{
+				// Only attack if there's line of sight (no walls blocking)
+				if (hasLineOfSight(e.worldX, e.worldY, px, py))
+				{
+					e.startAttack();
+
+					// Damage is now handled when animation finishes (see below)
+				}
+			}
 
 			// === NO MOVEMENT - enemies stay in place ===
 			var moved = false;
@@ -119,7 +135,15 @@ class EnemyManager {
 				e.flash -= elapsed * 2;
             if (!e.alive && e.fade > 0) e.fade -= elapsed * 0.8;
             if (e.fade < 0) e.fade = 0;
-        }
+			// Check if enemy just finished attack animation and should deal damage
+			if (!e.isAttacking && e.hasDealtDamageThisAttack)
+			{
+				// Enemy just finished attack animation, deal damage
+				totalDamage += 20.0;
+				e.hasDealtDamageThisAttack = false; // Mark damage as dealt
+			}
+		}
+		return totalDamage;
     }
 
     public function hitEnemy(index:Int):Void {
@@ -140,5 +164,26 @@ class EnemyManager {
         for (e in list) if (e.alive) n++;
         return n;
     }
+	/** Check if there's a clear line of sight between two points (no walls) */
+	function hasLineOfSight(x0:Float, y0:Float, x1:Float, y1:Float):Bool
+	{
+		var dx = x1 - x0;
+		var dy = y1 - y0;
+		var steps = Std.int(Math.max(Math.abs(dx), Math.abs(dy)) * 20);
+		if (steps < 1)
+			steps = 1;
+		var sx = dx / steps;
+		var sy = dy / steps;
+		var x = x0;
+		var y = y0;
+		for (i in 0...steps)
+		{
+			x += sx;
+			y += sy;
+			if (LevelData.isWall(Std.int(x), Std.int(y)))
+				return false;
+		}
+		return true;
+	}
 }
 
