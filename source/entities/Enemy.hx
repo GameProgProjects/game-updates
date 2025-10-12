@@ -23,6 +23,7 @@ class Enemy extends FlxSprite
 	public var attackCooldown:Float = 0;
     public var deathAnimationComplete:Bool = false;
 	public var hasDealtDamageThisAttack:Bool = false;
+	private var hasPlayedShotSound:Bool = false; // Track if gun shot sound played this attack
 
     // Alias property so old code using isAlive still works (maps to FlxBasic.alive)
     public var isAlive(get, set):Bool;
@@ -130,7 +131,15 @@ class Enemy extends FlxSprite
 		if (attackCooldown > 0)
 			attackCooldown -= elapsed;
 
-		// When shot animation finishes, either return to idle or deal damage
+		// Play gun shot sound at 8th frame (index 7) of shot animation
+		if (isAttacking && animation.name == "shot" && animation.frameIndex == 7 && !hasPlayedShotSound)
+		{
+			// Play gun shot sound once at frame 7 (8th frame)
+			FlxG.sound.play("assets/sounds/gun-shot-close.mp3", 0.5); // 50% volume
+			hasPlayedShotSound = true; // Prevent sound from playing multiple times
+		}
+
+		// When shot animation finishes, return to idle
 		if (isAttacking && animation.finished)
 		{
 			isAttacking = false;
@@ -149,6 +158,7 @@ class Enemy extends FlxSprite
 
 		isAttacking = true;
 		hasDealtDamageThisAttack = true; // Mark that damage should be dealt when animation finishes
+		hasPlayedShotSound = false; // Reset sound flag for new attack
 		attackCooldown = 4.0; // 4 second cooldown between attacks
 	}
 

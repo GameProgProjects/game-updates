@@ -11,7 +11,7 @@ class GameConfig {
 	public static inline var SPRINT_MULTIPLIER:Float = 1.8; // sprint speed multiplier
     public static inline var ROT_SPEED:Float = 2.6;  // rad/sec
     public static inline var ENEMY_SPEED:Float = 1.6; // natural walking
-	public static inline var TIMER_START:Float = 30.0; // seconds
+	public static inline var TIMER_START:Float = 20.0; // seconds
     public static inline var MIN_ENEMIES:Int = 5;
 
     // Colors (ARGB)

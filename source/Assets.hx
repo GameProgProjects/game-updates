@@ -36,6 +36,16 @@ class Assets
 	// Fire sound for weapon shooting
 	public static var fireSound:String = "assets/sounds/lmg_fire01.mp3";
 	
+	// Ouch sound for when player takes damage
+	public static var ouchSound:String = "assets/sounds/ouch.mp3";
+
+	// Gun shot sound for when enemies shoot at player
+	public static var gunShotCloseSound:String = "assets/sounds/gun-shot-close.mp3";
+
+	// Game over sounds
+	public static var sadSound:String = "assets/sounds/sad.mp3"; // Loss screen sound
+	public static var congSound:String = "assets/sounds/cong.mp3"; // Win screen sound
+	
 	/**
 	 * Load all Light Blaster assets
 	 * Call this once during game initialization (e.g., in PlayState.create())
@@ -45,8 +55,8 @@ class Assets
 	 * @param bulletPath Path to bullet-foam.png (default: "assets/images/bullet-foam.png")
 	 * @param crosshairPath Path to crosshair.png (default: "assets/images/crosshair006.png")
 	 * @param brickPath Path to brick texture (default: "assets/images/BRICKS.png")
-	 * @param skyPath Path to sky texture (default: "assets/images/sky1.png")
-	 * @param grassPath Path to grass texture (default: "assets/images/grass.png")
+	 * @param skyPath Path to sky texture (default: "assets/images/sky.jpg")
+	 * @param grassPath Path to grass texture (default: "assets/images/grass.jpg")
 	 */
 	public static function loadLightBlasterAssets(
 		weaponPath:String = "assets/images/blaster-a.png",
@@ -54,8 +64,7 @@ class Assets
 		bulletPath:String = "assets/images/bullet-foam.png",
 		crosshairPath:String = "assets/images/crosshair006.png",
 			brickPath:String = "assets/images/BRICKS.png",
-		skyPath:String = "assets/images/sky1.png",
-		grassPath:String = "assets/images/grass.png"
+		skyPath:String = "assets/images/sky.jpg", grassPath:String = "assets/images/grass.jpg"
 	):Void
 	{
 		// Initialize array if not already done

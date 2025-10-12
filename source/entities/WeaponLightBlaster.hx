@@ -81,7 +81,15 @@ class WeaponLightBlaster extends FlxSprite
 	
 	public function fire():Array<BulletLightBlaster>
 	{
-		if (!canFire()) return [];
+		if (!canFire())
+		{
+			// Play empty click sound if trying to fire with no ammo
+			if (ammo <= 0 && !isReloading)
+			{
+				FlxG.sound.play("assets/sounds/empty_click.mp3", 0.4); // 40% volume
+			}
+			return [];
+		}
 		
 		ammo--;
 		lastFireTime = FlxG.game.ticks;

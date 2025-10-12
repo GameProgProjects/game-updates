@@ -4,25 +4,34 @@ export/html5/bin/assets/images/BRICKS.png
 export/html5/bin/assets/images/bullet-foam.png
 export/html5/bin/assets/images/crosshair006.png
 export/html5/bin/assets/images/Dead.png
+export/html5/bin/assets/images/grass.jpg
 export/html5/bin/assets/images/grass.png
 export/html5/bin/assets/images/Idle.png
 export/html5/bin/assets/images/images-go-here.txt
 export/html5/bin/assets/images/Shot.png
-export/html5/bin/assets/images/sky1.png
+export/html5/bin/assets/images/sky.jpg
 export/html5/bin/assets/images/smoke.png
+export/html5/bin/assets/images/Story line/1.png
+export/html5/bin/assets/images/Story line/2.png
+export/html5/bin/assets/images/Story line/3.png
+export/html5/bin/assets/images/Story line/4.png
+export/html5/bin/assets/images/Story line/5.png
+export/html5/bin/assets/images/Story line/6.png
+export/html5/bin/assets/images/Story line/7.png
 export/html5/bin/assets/music/bgm.mp3
-export/html5/bin/assets/music/black-box-sudden-attack-edm-15551.mp3
-export/html5/bin/assets/music/fps-power-217792.mp3
-export/html5/bin/assets/music/juanjo_sound - FPS Menu Music Themes v.1.01/juanjo - FPS Menu Music Theme 2.wav
+export/html5/bin/assets/music/Cry For Me The Weeknd.mp3
 export/html5/bin/assets/music/juanjo_sound - FPS Menu Music Themes v.1.01/juanjo - FPS Menu Music Theme 3.wav
-export/html5/bin/assets/music/juanjo_sound - FPS Menu Music Themes v.1.01/juanjo - FPS Menu Music Theme 4.wav
-export/html5/bin/assets/music/juanjo_sound - FPS Menu Music Themes v.1.01/juanjo - FPS Menu Music Theme 5.wav
-export/html5/bin/assets/music/juanjo_sound - FPS Menu Music Themes v.1.01/juanjo - FPS Menu Music Theme.wav
-export/html5/bin/assets/music/juanjo_sound - FPS Menu Music Themes v.1.01/README -- FPS Music -- Terms.txt
 export/html5/bin/assets/music/music-goes-here.txt
+export/html5/bin/assets/sounds/cong.mp3
+export/html5/bin/assets/sounds/empty_click.mp3
+export/html5/bin/assets/sounds/game_over.mp3
 export/html5/bin/assets/sounds/grunt1-68324.mp3
+export/html5/bin/assets/sounds/gun-shot-close.mp3
 export/html5/bin/assets/sounds/lmg_fire01.mp3
+export/html5/bin/assets/sounds/ouch.mp3
+export/html5/bin/assets/sounds/sad.mp3
 export/html5/bin/assets/sounds/sounds-go-here.txt
+export/html5/bin/assets/sounds/you_won.mp3
 export/html5/bin/flixel/sounds/beep.mp3
 export/html5/bin/flixel/sounds/flixel.mp3
 export/html5/bin/flixel/sounds/beep.ogg

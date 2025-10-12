@@ -27,7 +27,7 @@ class BulletLightBlaster extends FlxSprite
 		y -= height / 2;
 		
 		// Calculate velocity with spread
-		var angleRad = (spreadAngle + 270) * Math.PI / 180; // 270 = up direction
+		var angleRad = (spreadAngle + 90) * Math.PI / 180; // 90 = down direction
 		velocity.x = Math.cos(angleRad) * speed;
 		velocity.y = Math.sin(angleRad) * speed;
 		
