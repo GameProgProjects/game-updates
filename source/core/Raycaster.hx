@@ -45,12 +45,10 @@ class Raycaster extends FlxSprite {
 
 	function getTextureForWallType(wallType:Int):BitmapData
 	{
-		// Always use brick texture for walls
 		if (Assets.brickTexture != null)
 		{
 			return Assets.brickTexture.bitmap;
 		}
-		// Fallback to solid color if texture not loaded
 		return null;
 	}
 	
@@ -58,7 +56,6 @@ class Raycaster extends FlxSprite {
 	{
 		if (Assets.skyTexture == null)
 		{
-			// Fallback to solid color if texture not available
 			bmd.fillRect(new Rectangle(0, 0, W, half), GameConfig.COL_CEIL);
 			return;
 		}
@@ -66,13 +63,11 @@ class Raycaster extends FlxSprite {
 		var skyBitmap = Assets.skyTexture.bitmap;
 		var skyWidth = skyBitmap.width;
 		var skyHeight = skyBitmap.height;
-		
-		// Simple sky mapping - use player angle to determine horizontal offset
+
 		for (x in 0...W)
 		{
 			for (y in 0...half)
 			{
-				// Map screen coordinates to sky texture coordinates
 				var skyX = Std.int((x + pa * 100) % skyWidth);
 				if (skyX < 0) skyX += skyWidth;
 				var skyY = Std.int((y / half) * skyHeight);
@@ -87,19 +82,16 @@ class Raycaster extends FlxSprite {
 	{
 		if (Assets.grassTexture == null)
 		{
-			// Fallback to solid color if texture not available
 			bmd.fillRect(new Rectangle(0, half, W, half), GameConfig.COL_FLOOR);
 			return;
 		}
 		
 		var grassBitmap = Assets.grassTexture.bitmap;
-		
-		// Static floor - completely locked, never moves
+
 		for (x in 0...W)
 		{
 			for (y in half...H)
 			{
-				// Static tiling - texture position never changes
 				var grassX = x % grassBitmap.width;
 				var grassY = (y - half) % grassBitmap.height;
 				
@@ -115,8 +107,7 @@ class Raycaster extends FlxSprite {
         var H = GameConfig.SCREEN_H;
         var half = H >> 1;
 
-        bmd.lock();
-        // ceiling + floor with textures
+		bmd.lock();
         renderTexturedCeiling(W, half, px, py, pa);
         renderTexturedFloor(W, half, H, px, py, pa);
 
@@ -126,7 +117,6 @@ class Raycaster extends FlxSprite {
         var dirX = Math.cos(pa);
         var dirY = Math.sin(pa);
 
-        // ─── WALLS ─────────────────────────────────────────────
         for (xpix in 0...W) {
             var camX = (2 * xpix / W) - 1;
             var rayDirX = dirX + planeX * camX;
@@ -166,13 +156,11 @@ class Raycaster extends FlxSprite {
             if (startY < 0) startY = 0;
             if (endY >= H) endY = H - 1;
 
-			// Get wall type and texture
 			var wallType = LevelData.getWallType(mapX, mapY);
 			var texture:BitmapData = getTextureForWallType(wallType);
 
 			if (texture != null)
 			{
-				// Calculate texture coordinates
 				var wallX:Float;
 				if (side == 0)
 				{
@@ -190,7 +178,6 @@ class Raycaster extends FlxSprite {
 					texX = texture.width - texX - 1;
 				}
 
-				// Draw textured wall column
 				var y:Int = startY;
 				while (y <= endY)
 				{
@@ -203,18 +190,12 @@ class Raycaster extends FlxSprite {
 			}
 			else
 			{
-				// Fallback to solid color if texture not available
 				var wallCol = shade(GameConfig.COL_WALL, perpWallDist);
 				bmd.fillRect(new Rectangle(xpix, startY, 1, endY - startY + 1), wallCol);
 			}
 
             zbuf[xpix] = perpWallDist;
         }
-
-        // ─── ENEMIES ──────────────────────────────────────────
-		// Enemies are now rendered as billboard sprites in PlayState
-		// We still need to populate zbuffer for occlusion testing
-		// (The zbuffer is already filled by wall rendering above)
 
         bmd.unlock();
         dirty = true;

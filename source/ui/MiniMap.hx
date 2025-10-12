@@ -34,25 +34,21 @@ class MiniMap extends FlxSprite {
 
         var half = radius;
 
-        // === helper: inside circular bounds ===
         inline function insideCircle(sx:Int, sy:Int):Bool {
             var dx = sx - half;
             var dy = sy - half;
             return (dx * dx + dy * dy) <= radius * radius;
         }
 
-        // === helper: rotate 270 degrees left (or 90 degrees right) ===
         inline function rotate270Left(x:Float, y:Float):{x:Int, y:Int} {
             var dx = x - half;
             var dy = y - half;
-            // 270-degree counter-clockwise rotation (90 - 180)
-            var angle = 3 * Math.PI / 2; // 270 degrees
+			var angle = 3 * Math.PI / 2;
             var rotatedX = dx * Math.cos(angle) - dy * Math.sin(angle);
             var rotatedY = dx * Math.sin(angle) + dy * Math.cos(angle);
             return {x: Std.int(half + rotatedX), y: Std.int(half + rotatedY)};
         }
 
-        // === draw walls ===
         for (j in 0...map.length)
             for (i in 0...map[j].length)
                 if (LevelData.isWall(i, j)) {
@@ -60,10 +56,9 @@ class MiniMap extends FlxSprite {
                     var sy = half + (j - py) * zoom;
                     var rotated = rotate270Left(sx, sy);
                     if (insideCircle(rotated.x, rotated.y))
-                        bmd.fillRect(new Rectangle(rotated.x, rotated.y, 3, 3), 0xffCCCCCC); // Brighter walls
+						bmd.fillRect(new Rectangle(rotated.x, rotated.y, 3, 3), 0xffCCCCCC);
                 }
 
-        // === draw enemies ===
         for (e in enemies)
             if (e.alive) {
 				var sx = half + (e.worldX - px) * zoom;
@@ -73,10 +68,8 @@ class MiniMap extends FlxSprite {
                     bmd.fillRect(new Rectangle(rotated.x, rotated.y, 3, 3), 0xffff3333);
             }
 
-        // === player direction arrow (rotated 270 degrees left) ===
         drawArrow(half, half, pa + 3 * Math.PI / 2, 0xff00aaff);
 
-        // === circular background & border ===
         for (y in 0...size)
             for (x in 0...size) {
                 var dx = x - half;
@@ -84,19 +77,20 @@ class MiniMap extends FlxSprite {
                 var distSq = dx * dx + dy * dy;
                 var radiusSq = radius * radius;
                 
-                if (distSq <= radiusSq) {
-                    // Inside circle - add semi-transparent dark background
+				if (distSq <= radiusSq)
+				{
                     var currentPixel = bmd.getPixel32(x, y);
-                    if (currentPixel == 0x00000000) { // If pixel is still transparent
-                        bmd.setPixel32(x, y, 0xAA000000); // Dark semi-transparent background
+					if (currentPixel == 0x00000000)
+					{
+						bmd.setPixel32(x, y, 0xAA000000);
                     }
-                    
-                    // Draw border (2 pixels thick)
+
                     if (distSq > (radius - 2) * (radius - 2)) {
-                        bmd.setPixel32(x, y, 0xFFFFFFFF); // White border
+						bmd.setPixel32(x, y, 0xFFFFFFFF);
                     }
-                } else {
-                    // Outside circle - make fully transparent
+				}
+				else
+				{
                     bmd.setPixel32(x, y, 0x00000000);
                 }
             }
@@ -105,7 +99,6 @@ class MiniMap extends FlxSprite {
         dirty = true;
     }
 
-    // --- small directional arrow ---
     function drawArrow(cx:Int, cy:Int, ang:Float, col:Int):Void {
         var len = 8.0;
         var tipX = Std.int(cx + Math.cos(ang) * len);
@@ -120,7 +113,6 @@ class MiniMap extends FlxSprite {
         drawSafeLine(tipX, tipY, rightX, rightY, col);
     }
 
-    // --- safe line drawing for arrow ---
     function drawSafeLine(x0:Float, y0:Float, x1:Float, y1:Float, col:Int):Void {
         var dx = Math.abs(x1 - x0);
         var dy = Math.abs(y1 - y0);

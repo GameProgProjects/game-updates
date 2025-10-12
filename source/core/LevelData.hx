@@ -77,7 +77,6 @@ class LevelData {
 
 	public static function getWallType(x:Int, y:Int):Int
 	{
-		// All walls are now brick
 		return 0;
     }
 

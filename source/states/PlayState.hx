@@ -29,25 +29,23 @@ class PlayState extends FlxState {
     var hud:HUD;
     var crosshair:FlxSprite;
 	var mini:MiniMap;
-    
-    // 🎯 Light Blaster weapon system
+
     var weapon:WeaponLightBlaster;
     var bullets:Array<BulletLightBlaster> = [];
 
 	var health:Int = 100;
-	var previousHealth:Int = 100; // Track previous health for ouch sound
+	var previousHealth:Int = 100;
     var timeLeft:Float = GameConfig.TIMER_START;
 	var gameOver:Bool = false;
     var overlay:FlxText;
 	var startPrompt:FlxText;
 	var gameStarted:Bool = false;
-	var startScreenBullets:Array<BulletLightBlaster> = []; // Bullets for start screen
+	var startScreenBullets:Array<BulletLightBlaster> = [];
 
-	// End game screens
 	var endScreenSprite:FlxSprite;
-	var endScreenPrompt:FlxText; // Prompt text for end screens
+	var endScreenPrompt:FlxText;
 	var showingEndScreen:Bool = false;
-	var endScreenType:String = ""; // "loss" or "win"
+	var endScreenType:String = "";
 	var endScreenDelayTimer:Float = 0;
 	var waitingForEndScreen:Bool = false;
 	var pendingEndScreenMessage:String = "";
@@ -57,16 +55,13 @@ class PlayState extends FlxState {
     override public function create():Void {
         super.create();
 
-        // 🎯 Load assets FIRST before creating any sprites
         Assets.loadLightBlasterAssets();
 
-		// Stop menu music and start gameplay music
 		if (FlxG.sound.music != null)
 		{
 			FlxG.sound.music.stop();
 		}
 
-		// Play background music for gameplay
 		try
 		{
 			FlxG.sound.playMusic("assets/music/bgm.mp3", 0.5, true);
@@ -97,68 +92,63 @@ class PlayState extends FlxState {
         pl = new Player(px, py, pa);
         rc = new Raycaster(map);
         add(rc);
-		rc.visible = false; // Hide until game starts
+		rc.visible = false;
 
         em = new EnemyManager();
         em.loadFromMap(map, GameConfig.MIN_ENEMIES);
 
-		// Add all enemies to the state so they render as sprites
 		for (enemy in em.list)
 		{
 			add(enemy);
-			enemy.visible = false; // Hide until game starts
+			enemy.visible = false;
 		}
 
         hud = new HUD();
         add(hud);
-		hud.visible = false; // Hide until game starts
+		hud.visible = false;
 
-        // 🎯 Image-based crosshair
         crosshair = new FlxSprite();
         
-        if (Assets.crosshairGraphic != null) {
-            // Load the crosshair image
+		if (Assets.crosshairGraphic != null)
+		{
             crosshair.loadGraphic(Assets.crosshairGraphic);
-            crosshair.scale.set(2.0, 2.0); // Smaller, more reasonable scale
+			crosshair.scale.set(2.0, 2.0);
             crosshair.x = (GameConfig.SCREEN_W - crosshair.width) / 2;
-			crosshair.y = (GameConfig.SCREEN_H - crosshair.height) / 2 + 10; // Moved down 10 pixels
-        } else {
-            // Fallback if image not found
+			crosshair.y = (GameConfig.SCREEN_H - crosshair.height) / 2 + 10;
+		}
+		else
+		{
             crosshair.makeGraphic(4, 4, 0xffffffff);
             crosshair.x = (GameConfig.SCREEN_W - crosshair.width) / 2;
-			crosshair.y = (GameConfig.SCREEN_H - crosshair.height) / 2 + 10; // Moved down 10 pixels
+			crosshair.y = (GameConfig.SCREEN_H - crosshair.height) / 2 + 10;
         }
         
-        crosshair.scrollFactor.set(0, 0); // Don't scroll with camera
-        crosshair.cameras = [FlxG.camera]; // Always visible on top
+		crosshair.scrollFactor.set(0, 0);
+		crosshair.cameras = [FlxG.camera];
         add(crosshair);
-		crosshair.visible = false; // Hide until game starts
+		crosshair.visible = false;
 
         overlay = new FlxText(0, GameConfig.SCREEN_H / 2 - 40, GameConfig.SCREEN_W, "");
         overlay.setFormat(null, 28, 0xffffffff, "center");
         overlay.scrollFactor.set(0, 0);
         overlay.alpha = 0;
-        add(overlay);
-		// Start prompt - shows until first click
+		add(overlay);
 		startPrompt = new FlxText(0, GameConfig.SCREEN_H / 2 - 20, GameConfig.SCREEN_W, "LEFT CLICK TO START THE GAME");
 		startPrompt.setFormat(null, 24, 0xff00ff00, "center");
 		startPrompt.setBorderStyle(OUTLINE, 0xff000000, 2);
 		startPrompt.scrollFactor.set(0, 0);
 		add(startPrompt);
 
-        // 🗺️ minimap
         mini = new MiniMap(map, 140, 4);
         add(mini);
-		mini.visible = false; // Hide until game starts
+		mini.visible = false;
 
-        
-        // 🎯 Light Blaster weapon system
+
         weapon = new WeaponLightBlaster(
-		GameConfig.SCREEN_W / 2 + 100, // Move right (smaller offset)
-			GameConfig.SCREEN_H - 325 // Move down (less negative offset)
+		GameConfig.SCREEN_W / 2 + 100, GameConfig.SCREEN_H - 325
         );
         add(weapon);
-		weapon.visible = false; // Hide until game starts
+		weapon.visible = false;
 
         Lib.current.stage.addEventListener(MouseEvent.MOUSE_DOWN, onMouseDown);
         Lib.current.stage.addEventListener(KeyboardEvent.KEY_DOWN, onKeyDown);
@@ -171,8 +161,8 @@ class PlayState extends FlxState {
     }
 
     function onKeyDown(e:KeyboardEvent):Void {
-        if (e.keyCode == 82) {
-            // R key - reload weapon or reset game
+		if (e.keyCode == 82)
+		{
             if (!gameOver && weapon != null) {
                 weapon.reload();
             } else {
@@ -182,18 +172,14 @@ class PlayState extends FlxState {
         }
 		if (e.keyCode == 77)
 		{
-			// M key - return to main menu when game is over
 			if (gameOver)
 			{
 				e.preventDefault();
-				// Stop gameplay music
 				if (FlxG.sound.music != null)
 				{
 					FlxG.sound.music.stop();
 				}
-				// Disable mouse lock before returning to menu
 				MouseLock.disable();
-				// Make mouse visible and use system cursor
 				FlxG.mouse.visible = true;
 				FlxG.mouse.useSystemCursor = true;
 				FlxG.switchState(MenuState.new);
@@ -203,34 +189,29 @@ class PlayState extends FlxState {
 
 	function onMouseDown(_):Void
 	{
-		// Don't allow shooting during end screens
 		if (waitingForEndScreen || showingEndScreen)
 			return;
 
-		// Handle start screen - just start the game on first click
 		if (!gameStarted)
 		{
-			// Hide start prompt and show all game elements
 			gameStarted = true;
 			if (startPrompt != null)
 			{
 				remove(startPrompt);
 				startPrompt = null;
 			}
-			// Make all game elements visible
 			rc.visible = true;
 			hud.visible = true;
 			crosshair.visible = true;
 			mini.visible = true;
 			weapon.visible = true;
 
-			// Make all enemies visible
 			for (enemy in em.list)
 			{
 				enemy.visible = true;
 			}
 			
-			return; // Don't shoot on the first click
+			return;
 		}
 		shoot();
 	}
@@ -238,26 +219,21 @@ class PlayState extends FlxState {
     override public function update(elapsed:Float):Void {
         super.update(elapsed);
 
-		// Handle delay before showing end screen
 		if (waitingForEndScreen)
 		{
 			endScreenDelayTimer += elapsed;
-			if (endScreenDelayTimer >= 3.0) // 3 second delay
+			if (endScreenDelayTimer >= 3.0)
 			{
 				waitingForEndScreen = false;
-				// Now actually show the end screen with transition
 				displayEndScreenWithTransition(endScreenType, pendingEndScreenMessage);
 			}
-			return; // Don't update game logic while waiting
+			return;
 		}
 
-		// Handle end screen display - wait for spacebar press
 		if (showingEndScreen)
 		{
-			// Check for spacebar press to continue
 			if (FlxG.keys.justPressed.SPACE)
 			{
-				// Remove end screen and prompt
 				if (endScreenSprite != null)
 				{
 					remove(endScreenSprite);
@@ -271,39 +247,47 @@ class PlayState extends FlxState {
 				showingEndScreen = false;
 				gameOver = true;
 
-				// Play appropriate game over sound after end screen
 				if (endScreenType == "loss")
 				{
-					FlxG.sound.play("assets/sounds/game_over.mp3", 0.6); // 60% volume
+					try
+					{
+						var sound = FlxG.sound.play("assets/sounds/game_over.mp3");
+						if (sound != null)
+							sound.volume = 0.6;
+					}
+					catch (e:Dynamic) {}
 				}
 				else if (endScreenType == "win")
 				{
-					FlxG.sound.play("assets/sounds/you_won.mp3", 0.7); // 70% volume
+					try
+					{
+						var sound = FlxG.sound.play("assets/sounds/you_won.mp3");
+						if (sound != null)
+							sound.volume = 0.7;
+					}
+					catch (e:Dynamic) {}
 				}
 			}
-			return; // Don't update game logic while showing end screen
+			return;
 		}
 
-        if (overlay.alpha < 1 && gameOver) overlay.alpha += elapsed * 1.5;
-		// Check for M key to return to menu when game is over
+		if (overlay.alpha < 1 && gameOver)
+			overlay.alpha += elapsed * 1.5;
 		if (gameOver && FlxG.keys.justPressed.M)
 		{
-			// Stop gameplay music
 			if (FlxG.sound.music != null)
 			{
 				FlxG.sound.music.stop();
 			}
-			// Disable mouse lock before returning to menu
 			MouseLock.disable();
-			// Make mouse visible and use system cursor
 			FlxG.mouse.visible = true;
 			FlxG.mouse.useSystemCursor = true;
 			FlxG.switchState(MenuState.new);
 			return;
 		}
         
-        if (gameOver) return;
-		// Don't update game logic until player clicks to start
+		if (gameOver)
+			return;
 		if (!gameStarted)
 			return;
 
@@ -316,7 +300,6 @@ class PlayState extends FlxState {
         var mdx = MouseLock.getDX();
         pl.a += mdx * 0.0025;
 
-		// Check for sprint (Shift key)
 		var isSprinting = FlxG.keys.pressed.SHIFT;
 		var sprintMultiplier = isSprinting ? GameConfig.SPRINT_MULTIPLIER : 1.0;
 		var spd = GameConfig.MOVE_SPEED * elapsed * sprintMultiplier;
@@ -330,9 +313,8 @@ class PlayState extends FlxState {
 
         tryMove(mx, my);
 
-		// camera bob - faster when sprinting
         var moving = (FlxG.keys.pressed.W || FlxG.keys.pressed.A || FlxG.keys.pressed.S || FlxG.keys.pressed.D);
-		var bobSpeed = isSprinting ? 9 : 6; // faster bob when sprinting
+		var bobSpeed = isSprinting ? 9 : 6;
 		if (moving)
 			camBobTimer += elapsed * bobSpeed;
 		else
@@ -340,24 +322,27 @@ class PlayState extends FlxState {
         FlxG.camera.y = Math.sin(camBobTimer) * 3;
         FlxG.camera.x = Math.cos(camBobTimer * 0.5) * 2;
 
-		// Update enemies and receive damage
 		var damage = em.update(elapsed, pl.x, pl.y);
 		if (damage > 0)
 		{
-			previousHealth = health; // Store previous health before damage
+			previousHealth = health;
 			health -= Std.int(Math.ceil(damage));
 			if (health < 0)
 				health = 0;
-			// Play ouch sound if health reduced by 20 or more (with 0.5 second delay)
 			if (previousHealth - health >= 20)
 			{
 				new FlxTimer().start(0.5, function(_)
 				{
-					FlxG.sound.play("assets/sounds/ouch.mp3", 0.6); // 60% volume
+					try
+					{
+						var sound = FlxG.sound.play("assets/sounds/ouch.mp3");
+						if (sound != null)
+							sound.volume = 0.6;
+					}
+					catch (e:Dynamic) {}
 				});
 			}
 
-			// Check if player died
 			if (health <= 0 && !gameOver)
 			{
 				showEndScreen("loss", "YOU DIED\nPress R to restart\nPress M for Main Menu");
@@ -368,8 +353,7 @@ class PlayState extends FlxState {
 			showEndScreen("win", "YOU WIN\nPress R to restart\nPress M for Main Menu");
         }
 
-        rc.renderScene(pl.x, pl.y, pl.a, em.list);
-		// Position enemies as billboards on screen (only when game has started)
+		rc.renderScene(pl.x, pl.y, pl.a, em.list);
 		if (gameStarted)
 		{
 			updateEnemyBillboards(pl.x, pl.y, pl.a);
@@ -377,15 +361,13 @@ class PlayState extends FlxState {
         
         hud.updateHUD(health, em.living(), timeLeft, weapon.getAmmoString());
 		mini.render(pl.x, pl.y, pl.a, em.list);
-        
-        // Clean up dead bullets
+
         var i = bullets.length;
         while (i-- > 0) {
             if (!bullets[i].alive) {
                 bullets.splice(i, 1);
             }
-        }
-		// Clean up start screen bullets
+		}
 		var j = startScreenBullets.length;
 		while (j-- > 0)
 		{
@@ -398,12 +380,10 @@ class PlayState extends FlxState {
 
     function tryMove(dx:Float, dy:Float):Void {
         var nx = pl.x + dx;
-        var ny = pl.y + dy;
-		// Check wall collision
+		var ny = pl.y + dy;
 		var canMoveX = !LevelData.isWall(Std.int(nx), Std.int(pl.y));
 		var canMoveY = !LevelData.isWall(Std.int(pl.x), Std.int(ny));
 
-		// Check enemy collision
 		if (canMoveX)
 			canMoveX = !checkEnemyCollision(nx, pl.y);
 		if (canMoveY)
@@ -415,37 +395,33 @@ class PlayState extends FlxState {
 			pl.y = ny;
 	}
 
-	// Check if player would collide with any living enemy at given position
 	function checkEnemyCollision(px:Float, py:Float):Bool
 	{
-		var playerRadius = 0.3; // Player collision radius
-		var enemyRadius = 0.4; // Enemy collision radius
+		var playerRadius = 0.3;
+		var enemyRadius = 0.4;
 
 		for (enemy in em.list)
 		{
 			if (!enemy.alive)
-				continue; // Skip dead enemies
+				continue;
 
 			var dx = px - enemy.worldX;
 			var dy = py - enemy.worldY;
 			var dist = Math.sqrt(dx * dx + dy * dy);
 
-			// Check if distance is less than combined radii
 			if (dist < playerRadius + enemyRadius)
 			{
-				return true; // Collision detected
+				return true;
 			}
 		}
 
-		return false; // No collision
+		return false;
     }
 
     function shoot():Void {
         if (gameOver) return;
-        
-		// Always call weapon.fire() - it handles empty click sound internally
-        var newBullets = weapon.fire();
-		// Only proceed with firing logic if we actually got bullets back
+
+		var newBullets = weapon.fire();
 		if (newBullets.length > 0)
 		{
 			for (bullet in newBullets)
@@ -454,10 +430,17 @@ class PlayState extends FlxState {
 				add(bullet);
 			}
 
-			// Play fire sound when shooting
-			FlxG.sound.play("assets/sounds/lmg_fire01.mp3", 0.4); // 40% volume
+			try
+			{
+				var sound = FlxG.sound.play("assets/sounds/lmg_fire01.mp3");
+				if (sound != null)
+					sound.volume = 0.4;
+			}
+			catch (e:Dynamic)
+			{
+				trace("Error playing fire sound: " + e);
+			}
 
-			// Keep the hit detection with raycasting (instant hit)
 			var idx = pickEnemyInCrosshair();
 			if (idx >= 0)
 			{
@@ -469,7 +452,7 @@ class PlayState extends FlxState {
     }
 
     function pickEnemyInCrosshair():Int {
-		var baseCone:Float = 0.06; // Base cone angle
+		var baseCone:Float = 0.06;
         var hit = -1;
         var minDist = 999.0;
         var px = pl.x, py = pl.y, pa = pl.a;
@@ -479,18 +462,15 @@ class PlayState extends FlxState {
             if (!e.alive) continue;
 			var dx = e.worldX - px;
 			var dy = e.worldY - py;
-            var dist = Math.sqrt(dx * dx + dy * dy);
-			// Dynamic cone based on distance - wider cone for closer enemies
+			var dist = Math.sqrt(dx * dx + dy * dy);
 			var dynamicCone = baseCone;
 			if (dist < 2.0)
 			{
-				// Very close enemies get much wider hit detection
-				dynamicCone = baseCone * 3.0; // 3x wider cone
+				dynamicCone = baseCone * 3.0;
 			}
 			else if (dist < 4.0)
 			{
-				// Close enemies get moderately wider hit detection
-				dynamicCone = baseCone * 2.0; // 2x wider cone
+				dynamicCone = baseCone * 2.0;
 			}
             
             var ang = Math.atan2(dy, dx) - pa;
@@ -521,10 +501,7 @@ class PlayState extends FlxState {
         }
         return true;
     }
-	/**
-	 * Position enemies as billboards (2D sprites that face the camera)
-	 * based on player position and viewing angle
-	 */
+
 	function updateEnemyBillboards(px:Float, py:Float, pa:Float):Void
 	{
 		var W = GameConfig.SCREEN_W;
@@ -533,98 +510,81 @@ class PlayState extends FlxState {
 
 		for (e in em.list)
 		{
-			// Calculate enemy position relative to player
 			var dx = e.worldX - px;
 			var dy = e.worldY - py;
 			var dist = Math.sqrt(dx * dx + dy * dy);
 
-			// Calculate angle to enemy relative to player's view
 			var angle = Math.atan2(dy, dx) - pa;
 
-			// Normalize angle to -PI to PI
 			while (angle < -Math.PI)
 				angle += 2 * Math.PI;
 			while (angle > Math.PI)
 				angle -= 2 * Math.PI;
 
-			// Check if enemy is within field of view
 			if (angle < -halfFov || angle > halfFov)
 			{
 				e.visible = false;
 				continue;
 			}
-            
-			// Check if enemy is behind walls using line of sight
+
 			if (!hasLineOfSight(px, py, e.worldX, e.worldY))
 			{
 				e.visible = false;
 				continue;
 			}
 
-		// Progressive distance-based scaling with multiple breakpoints
-			var maxScale = 2.5; // Maximum scale at closest range (reduced from 3.0)
-		var minScale = 0.8; // Minimum scale when very far away
-		var maxDistance = 10.0; // Base distance
+			var maxScale = 2.5;
+			var minScale = 0.8;
+			var maxDistance = 10.0;
 		
-		// Define distance breakpoints
-		var dist_quarter = maxDistance / 4.0;  // 2.5 - closest breakpoint
-		var dist_third = maxDistance / 3.0;    // ~3.33 - medium-close breakpoint
-		var dist_half = maxDistance / 2.0;     // 5.0 - medium breakpoint
-		var dist_max = maxDistance;            // 10.0 - far breakpoint
-		var dist_max_plus_half = maxDistance * 1.5;  // 15.0 - very far breakpoint
-		var dist_max_plus_full = maxDistance * 2.0;  // 20.0 - extremely far breakpoint
+			var dist_quarter = maxDistance / 4.0;
+			var dist_third = maxDistance / 3.0;
+			var dist_half = maxDistance / 2.0;
+			var dist_max = maxDistance;
+			var dist_max_plus_half = maxDistance * 1.5;
+			var dist_max_plus_full = maxDistance * 2.0;
 		
-		// Define scale values at each breakpoint
-			var scale_at_quarter = maxScale; // 3.0 at closest
-		var scale_at_third = 2.5;              // 2.5 at medium-close
-		var scale_at_half = 1.5;               // 1.5 at medium
-			var scale_at_max = 1.0; // 1.0 at far (10.0)
-			var scale_at_max_plus_half = 0.8; // 0.8 at very far (15.0)
-		
-		// Calculate scale based on distance with progressive tiers
+			var scale_at_quarter = maxScale;
+			var scale_at_third = 2.5;
+			var scale_at_half = 1.5;
+			var scale_at_max = 1.0;
+			var scale_at_max_plus_half = 0.8;
+
 		var scale:Float;
 		if (dist <= dist_quarter)
-		{
-			// Very close: maintain maximum scale
+			{
 			scale = maxScale;
 		}
 		else if (dist <= dist_third)
-		{
-			// Between quarter and third: interpolate from maxScale to scale_at_third
+			{
 			var progress = (dist - dist_quarter) / (dist_third - dist_quarter);
 			scale = maxScale - (maxScale - scale_at_third) * progress;
 		}
 		else if (dist <= dist_half)
-		{
-			// Between third and half: interpolate from scale_at_third to scale_at_half
+			{
 			var progress = (dist - dist_third) / (dist_half - dist_third);
 			scale = scale_at_third - (scale_at_third - scale_at_half) * progress;
 		}
 		else if (dist <= dist_max)
-		{
-			// Between half and max: interpolate from scale_at_half to scale_at_max
+			{
 			var progress = (dist - dist_half) / (dist_max - dist_half);
 			scale = scale_at_half - (scale_at_half - scale_at_max) * progress;
 		}
 		else if (dist <= dist_max_plus_half)
-		{
-			// Step 1 beyond maxDistance: interpolate from scale_at_max to scale_at_max_plus_half
+			{
 			var progress = (dist - dist_max) / (dist_max_plus_half - dist_max);
 			scale = scale_at_max - (scale_at_max - scale_at_max_plus_half) * progress;
 		}
 		else if (dist <= dist_max_plus_full)
-		{
-			// Step 2 beyond maxDistance: interpolate from scale_at_max_plus_half to minScale
+			{
 			var progress = (dist - dist_max_plus_half) / (dist_max_plus_full - dist_max_plus_half);
 			scale = scale_at_max_plus_half - (scale_at_max_plus_half - minScale) * progress;
 		}
 		else
-		{
-			// Extremely far: maintain minimum scale
+			{
 			scale = minScale;
 		}
-		
-		// Ensure scale stays within bounds
+
 		if (scale < minScale)
 			scale = minScale;
 		if (scale > maxScale)
@@ -632,22 +592,14 @@ class PlayState extends FlxState {
 
 			e.scale.set(scale, scale);
 
-			// Position on screen - center the enemy at crosshair level
-			// Since origin is set to center, x,y represents the center of the sprite
-
-			// Horizontal: position center based on view angle
 			e.x = (angle + halfFov) / GameConfig.FOV * W;
-		
-			// Vertical: center at screen center (crosshair level)
-			// Fixed offset that keeps enemies centered regardless of size
-			var verticalOffset = 50.0; // Fixed offset for all sizes
+			var verticalOffset = 50.0;
 			e.y = H / 2 - verticalOffset;
 
-			// Apply flash/fade effects
 			if (e.flash > 0)
 			{
 				e.alpha = 1.0;
-				e.color = 0xFFFFFF; // White flash
+				e.color = 0xFFFFFF;
 			}
 			else if (!e.alive)
 			{
@@ -663,92 +615,62 @@ class PlayState extends FlxState {
 			e.visible = true;
 		}
 	}
-	private function createStartScreenMuzzleFlash():Void
-	{
-		// Position muzzle flash at weapon barrel (same as game state)
-		var weaponX = GameConfig.SCREEN_W / 2 + 100; // Weapon X position
-		var weaponY = GameConfig.SCREEN_H - 325; // Weapon Y position
-		var weaponWidth = 128 * 6; // Weapon width (blaster-a.png width * scale)
-		var weaponHeight = 128 * 6; // Weapon height (blaster-a.png height * scale)
 
-		// Calculate barrel position (same formula as WeaponLightBlaster.createMuzzleFlash)
-		var muzzleFlash = new FlxSprite(weaponX + weaponWidth * 0.8, // Position at barrel tip
-			weaponY + weaponHeight * 0.3 // Position at barrel height
-		);
-		muzzleFlash.loadGraphic(Assets.muzzleFlashGraphic); // smoke.png
-		muzzleFlash.scale.set(2.0, 2.0);
-		muzzleFlash.updateHitbox();
-		muzzleFlash.scrollFactor.set(0, 0); // Don't scroll with camera
-		add(muzzleFlash);
-
-		// Fade out muzzle flash
-		FlxTween.tween(muzzleFlash, {alpha: 0}, 0.1, {
-			onComplete: function(_)
-			{
-				muzzleFlash.kill();
-			}
-		});
-	}
-
-	/**
-	 * Show end game screen (6.png for loss, 7.png for win) before overlay text
-	 * @param type "loss" or "win"
-	 * @param overlayMessage The message to show after the end screen
-	 */
 	private function showEndScreen(type:String, overlayMessage:String):Void
 	{
-		// Start delay timer before showing end screen
 		waitingForEndScreen = true;
 		endScreenDelayTimer = 0;
 		endScreenType = type;
 		pendingEndScreenMessage = overlayMessage;
-		overlay.text = overlayMessage; // Set overlay text for later
+		overlay.text = overlayMessage;
 	}
 
-	/**
-	 * Actually display the end screen with fade-in transition
-	 * Called after the delay timer completes
-	 */
 	private function displayEndScreenWithTransition(type:String, overlayMessage:String):Void
 	{
 		showingEndScreen = true;
 
-		// Stop background music when showing end screens
 		if (FlxG.sound.music != null)
 		{
 			FlxG.sound.music.stop();
 		}
 
-		// Hide game UI elements during end screen
 		weapon.visible = false;
 		mini.visible = false;
 		crosshair.visible = false;
 		hud.visible = false;
 
-		// Create and display end screen image
 		endScreenSprite = new FlxSprite(0, 0);
 
 		if (type == "loss")
 		{
 			endScreenSprite.loadGraphic("assets/images/Story line/6.png");
-			FlxG.sound.play("assets/sounds/sad.mp3", 0.6); // Play sad sound
+			try
+			{
+				var sound = FlxG.sound.play("assets/sounds/sad.mp3");
+				if (sound != null)
+					sound.volume = 0.6;
+			}
+			catch (e:Dynamic) {}
 		}
 		else if (type == "win")
 		{
 			endScreenSprite.loadGraphic("assets/images/Story line/7.png");
-			FlxG.sound.play("assets/sounds/cong.mp3", 0.7); // Play congratulations sound
+			try
+			{
+				var sound = FlxG.sound.play("assets/sounds/cong.mp3");
+				if (sound != null)
+					sound.volume = 0.7;
+			}
+			catch (e:Dynamic) {}
 		}
 
-		// Scale to fit screen if needed
 		endScreenSprite.setGraphicSize(GameConfig.SCREEN_W, GameConfig.SCREEN_H);
 		endScreenSprite.updateHitbox();
 		endScreenSprite.scrollFactor.set(0, 0);
 
-		// Start with alpha 0 for fade-in transition
 		endScreenSprite.alpha = 0;
 		add(endScreenSprite);
 
-		// Create prompt text for end screen (same style as storyline)
 		endScreenPrompt = new FlxText(0, GameConfig.SCREEN_H - 80, GameConfig.SCREEN_W, "Press SPACE to continue...");
 		endScreenPrompt.setFormat(null, 24, FlxColor.YELLOW, "center");
 		endScreenPrompt.setBorderStyle(OUTLINE, FlxColor.BLACK, 3);
@@ -756,9 +678,7 @@ class PlayState extends FlxState {
 		endScreenPrompt.alpha = 0;
 		add(endScreenPrompt);
 
-		// Fade in both screen and prompt over 0.5 seconds
 		FlxTween.tween(endScreenSprite, {alpha: 1}, 0.5);
-		FlxTween.tween(endScreenPrompt, {alpha: 1}, 0.5, {startDelay: 0.5}); // Delay prompt slightly
+		FlxTween.tween(endScreenPrompt, {alpha: 1}, 0.5, {startDelay: 0.5});
 	}
 }
-// ENSURE: enemies added after raycaster so enemies render on top of background.

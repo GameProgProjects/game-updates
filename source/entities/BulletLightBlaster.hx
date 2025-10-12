@@ -9,7 +9,7 @@ import flixel.util.FlxColor;
 class BulletLightBlaster extends FlxSprite
 {
 	public var damage:Int;
-	public var speed:Float = 700; // Light Blaster bullet speed
+	public var speed:Float = 700;
 	
 	public function new(x:Float, y:Float, spreadAngle:Float = 0, bulletDamage:Int = 25)
 	{
@@ -17,29 +17,24 @@ class BulletLightBlaster extends FlxSprite
 		
 		damage = bulletDamage;
 		
-		// Load bullet graphic
-		loadGraphic(Assets.bulletGraphic); // bullet-foam.png
+		loadGraphic(Assets.bulletGraphic);
 		scale.set(1.0, 1.0);
 		updateHitbox();
-		
-		// Center the bullet on the crosshair
+
 		x -= width / 2;
 		y -= height / 2;
 		
-		// Calculate velocity with spread
-		var angleRad = (spreadAngle + 90) * Math.PI / 180; // 90 = down direction
+		var angleRad = (spreadAngle + 90) * Math.PI / 180;
 		velocity.x = Math.cos(angleRad) * speed;
 		velocity.y = Math.sin(angleRad) * speed;
 		
-		// Add rotation for visual effect
-		angularVelocity = 360; // Spin the bullet
+		angularVelocity = 360;
 	}
 	
 	override public function update(elapsed:Float):Void
 	{
 		super.update(elapsed);
-		
-		// Remove bullet when it goes off screen
+
 		if (y < -height || y > FlxG.height + height || x < -width || x > FlxG.width + width)
 		{
 			kill();
@@ -48,19 +43,16 @@ class BulletLightBlaster extends FlxSprite
 	
 	public function hit():Void
 	{
-		// Create a small explosion effect
 		createHitEffect();
 		kill();
 	}
 	
 	private function createHitEffect():Void
 	{
-		// Simple red flash hit effect
 		var effect = new FlxSprite(x - 5, y - 5);
 		effect.makeGraphic(14, 14, FlxColor.RED);
 		FlxG.state.add(effect);
-		
-		// Fade out the hit effect
+
 		FlxTween.tween(effect, {alpha: 0}, 0.2, {
 			onComplete: function(_) {
 				effect.kill();

@@ -1,10 +1,10 @@
 package ui;
 
+import Math;
+import core.GameConfig;
 import flixel.FlxSprite;
 import openfl.display.BitmapData;
 import openfl.geom.Rectangle;
-import Math;
-import core.GameConfig;
 
 class GunOverlay extends FlxSprite {
     var recoil:Float = 0;
@@ -16,8 +16,8 @@ class GunOverlay extends FlxSprite {
         scrollFactor.set(0, 0);
     }
 
-    public function updateGun(elapsed:Float):Void {
-        // decay recoil & flash
+	public function updateGun(elapsed:Float):Void
+	{
         recoil = Math.max(0, recoil - elapsed * 4);
         muzzleFlash = Math.max(0, muzzleFlash - elapsed * 8);
 
@@ -28,23 +28,18 @@ class GunOverlay extends FlxSprite {
         var cx:Int = Std.int(GameConfig.SCREEN_W / 2);
         var cy:Int = Std.int(GameConfig.SCREEN_H - 70 + recoil * 6);
 
-        // ===== Hand (white glove) =====
         drawBox(bmd, cx - 40, cy + 20, 80, 45, 0xffffffff);
         drawOutline(bmd, cx - 40, cy + 20, 80, 45, 0xff000000);
 
-        // ===== Grip (dark gray) =====
         drawBox(bmd, cx - 15, cy - 10, 30, 30, 0xff222222);
         drawOutline(bmd, cx - 15, cy - 10, 30, 30, 0xff000000);
 
-        // ===== Barrel (light gray) =====
         drawBox(bmd, cx - 25, cy - 35, 50, 25, 0xff444444);
         drawOutline(bmd, cx - 25, cy - 35, 50, 25, 0xff000000);
 
-        // ===== Muzzle (red) =====
         drawBox(bmd, cx - 6, cy - 45, 12, 10, 0xffcc0000);
         drawOutline(bmd, cx - 6, cy - 45, 12, 10, 0xff000000);
 
-        // ===== Flash =====
         if (muzzleFlash > 0.1) {
             var flash:Int = Std.int(10 + muzzleFlash * 15);
             var fx:Int = Std.int(cx - flash / 2);
