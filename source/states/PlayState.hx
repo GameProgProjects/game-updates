@@ -51,6 +51,7 @@ class PlayState extends FlxState {
 	var pendingEndScreenMessage:String = "";
 
 	var camBobTimer:Float = 0;
+	var damageOverlay:FlxSprite;
 
     override public function create():Void {
         super.create();
@@ -143,6 +144,11 @@ class PlayState extends FlxState {
         add(mini);
 		mini.visible = false;
 
+		damageOverlay = new FlxSprite(0, 0);
+		damageOverlay.makeGraphic(GameConfig.SCREEN_W, GameConfig.SCREEN_H, 0xFFFF0000);
+		damageOverlay.scrollFactor.set(0, 0);
+		damageOverlay.alpha = 0;
+		add(damageOverlay);
 
         weapon = new WeaponLightBlaster(
 		GameConfig.SCREEN_W / 2 + 100, GameConfig.SCREEN_H - 325
@@ -331,6 +337,10 @@ class PlayState extends FlxState {
 				health = 0;
 			if (previousHealth - health >= 20)
 			{
+
+				damageOverlay.alpha = 0.6;
+				FlxTween.tween(damageOverlay, {alpha: 0}, 0.5);
+			
 				new FlxTimer().start(0.5, function(_)
 				{
 					try
@@ -357,6 +367,16 @@ class PlayState extends FlxState {
 		if (gameStarted)
 		{
 			updateEnemyBillboards(pl.x, pl.y, pl.a);
+
+			var enemyInSight = pickEnemyInCrosshair();
+			if (enemyInSight >= 0)
+			{
+				crosshair.color = 0xFF0000;
+			}
+			else
+			{
+				crosshair.color = 0xFFFFFF; 
+			}
 		}
         
         hud.updateHUD(health, em.living(), timeLeft, weapon.getAmmoString());
@@ -452,7 +472,7 @@ class PlayState extends FlxState {
     }
 
     function pickEnemyInCrosshair():Int {
-		var baseCone:Float = 0.06;
+		var baseCone:Float = 0.05;
         var hit = -1;
         var minDist = 999.0;
         var px = pl.x, py = pl.y, pa = pl.a;
@@ -460,8 +480,13 @@ class PlayState extends FlxState {
         for (i in 0...em.list.length) {
             var e = em.list[i];
             if (!e.alive) continue;
-			var dx = e.worldX - px;
-			var dy = e.worldY - py;
+		
+			var headOffset = -0.2; 
+			var targetX = e.worldX + headOffset;
+			var targetY = e.worldY;
+
+			var dx = targetX - px;
+			var dy = targetY - py;
 			var dist = Math.sqrt(dx * dx + dy * dy);
 			var dynamicCone = baseCone;
 			if (dist < 2.0)
@@ -476,7 +501,7 @@ class PlayState extends FlxState {
             var ang = Math.atan2(dy, dx) - pa;
             while (ang < -Math.PI) ang += 2 * Math.PI;
             while (ang > Math.PI) ang -= 2 * Math.PI;
-			if (Math.abs(ang) < dynamicCone && dist < minDist && hasLineOfSight(px, py, e.worldX, e.worldY))
+			if (Math.abs(ang) < dynamicCone && dist < minDist && hasLineOfSight(px, py, targetX, targetY))
 			{
                 minDist = dist;
                 hit = i;
@@ -488,17 +513,48 @@ class PlayState extends FlxState {
     function hasLineOfSight(x0:Float, y0:Float, x1:Float, y1:Float):Bool {
         var dx = x1 - x0;
         var dy = y1 - y0;
-        var steps = Std.int(Math.max(Math.abs(dx), Math.abs(dy)) * 20);
-        if (steps < 1) steps = 1;
+		var dist = Math.sqrt(dx * dx + dy * dy);
+
+		var steps = Std.int(dist * 40);
+		if (steps < 5)
+			steps = 5;
+        
         var sx = dx / steps;
         var sy = dy / steps;
         var x = x0;
         var y = y0;
+
         for (i in 0...steps) {
             x += sx;
             y += sy;
-            if (LevelData.isWall(Std.int(x), Std.int(y))) return false;
+			var gridX = Std.int(x);
+			var gridY = Std.int(y);
+
+			if (LevelData.isWall(gridX, gridY))
+				return false;
+
+			var fractX = x - gridX;
+			var fractY = y - gridY;
+
+			if (fractX < 0.1 && LevelData.isWall(gridX - 1, gridY))
+				return false;
+			if (fractX > 0.9 && LevelData.isWall(gridX + 1, gridY))
+				return false;
+			if (fractY < 0.1 && LevelData.isWall(gridX, gridY - 1))
+				return false;
+			if (fractY > 0.9 && LevelData.isWall(gridX, gridY + 1))
+				return false;
+			
+			if (fractX < 0.1 && fractY < 0.1 && LevelData.isWall(gridX - 1, gridY - 1))
+				return false;
+			if (fractX > 0.9 && fractY < 0.1 && LevelData.isWall(gridX + 1, gridY - 1))
+				return false;
+			if (fractX < 0.1 && fractY > 0.9 && LevelData.isWall(gridX - 1, gridY + 1))
+				return false;
+			if (fractX > 0.9 && fractY > 0.9 && LevelData.isWall(gridX + 1, gridY + 1))
+				return false;
         }
+
         return true;
     }
 
