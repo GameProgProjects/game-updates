@@ -70,10 +70,10 @@ class ContactState extends FlxState
 		addContactLine("SPECIAL THANKS", yPos, FlxColor.fromRGB(255, 150, 255), 16);
         yPos += lineSpacing;
         
-		addContactLine("ChatGPT & Cursor AI", yPos, FlxColor.fromRGB(200, 200, 255), 14);
+		addContactLine("ChatGPT", yPos, FlxColor.fromRGB(200, 200, 255), 14);
 		yPos += lineSpacing - 5;
 
-		addContactLine("For helping throughout - providing resources for assets", yPos, FlxColor.fromRGB(180, 180, 180), 12);
+		addContactLine("For helping throughout - providing resources links to the assets", yPos, FlxColor.fromRGB(180, 180, 180), 12);
 		yPos += lineSpacing - 8;
 
 		addContactLine("and helping how to develop a game from scratch", yPos, FlxColor.fromRGB(180, 180, 180), 12);
